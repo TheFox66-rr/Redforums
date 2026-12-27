@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>redforums - kategori</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .category-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #cc0000;
+            padding-bottom: 10px;
+            margin-bottom: 16px;
+        }
+        .category-header h1 { font-size: 26px; color: #111; }
+        .btn-new-topic {
+            background-color: #cc0000; color: white; border: none;
+            padding: 10px 18px; border-radius: 6px; font-size: 14px;
+            font-weight: bold; cursor: pointer; transition: background 0.2s;
+        }
+        .btn-new-topic:hover { background-color: #a30000; }
+
+        .search-bar-wrapper {
+            position: relative;
+            margin-bottom: 22px;
+            display: flex;
+            align-items: center;
+        }
+        .category-search-input {
+            width: 100%;
+            padding: 11px 40px 11px 14px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 14px;
+            background-color: white;
+            outline: none;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .category-search-input:focus {
+            border-color: #cc0000;
+            box-shadow: 0 0 0 3px rgba(204, 0, 0, 0.08);
+        }
+        .clear-search-btn {
+            position: absolute;
+            right: 12px;
+            background: none;
+            border: none;
+            color: #888;
+            font-size: 18px;
+            cursor: pointer;
+            display: none;
+            line-height: 1;
+        }
+        .clear-search-btn:hover { color: #cc0000; }
+
+        .search-status-info {
+            font-size: 12px;
+            color: #666;
+            margin-top: -14px;
+            margin-bottom: 16px;
+            display: none;
+        }
+        .match-hint-badge {
+            display: inline-block;
+            background: #fef9c3;
+            color: #854d0e;
+            border: 1px solid #fde047;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-bottom: 8px;
+        }
+
+        .auth-required-box, .new-topic-form {
+            display: none; background: white; border: 1px solid #e0e0e0;
+            border-left: 4px solid #cc0000; border-radius: 8px;
+            padding: 20px; margin-bottom: 25px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+        .auth-required-box { background: #fff5f5; border-color: #f5c2c2; }
+        .auth-required-box h3, .new-topic-form h3 { color: #cc0000; margin-bottom: 12px; font-size: 18px; }
+        .auth-required-box p { font-size: 14px; color: #444; margin-bottom: 16px; line-height: 1.5; }
+        .auth-required-actions, .form-actions { display: flex; gap: 10px; align-items: center; }
+        .form-actions { justify-content: flex-end; }
+        .btn-cancel { background: #eee; color: #333; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; }
+        .btn-submit, .btn-auth-login { background: #cc0000; color: white; border: none; padding: 9px 18px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; text-decoration: none; }
+        .btn-auth-register { background: white; color: #cc0000; border: 1px solid #cc0000; padding: 8px 18px; border-radius: 6px; font-weight: 600; font-size: 13px; text-decoration: none; }
+        .topic-card {
+            background: white; border: 1px solid #eaeaea; border-radius: 8px;
+            padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+        }
+        .topic-card:hover { border-color: #f5c2c2; }
+        .topic-title-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+        .topic-title { font-size: 18px; font-weight: bold; color: #cc0000; text-decoration: none; }
+        .topic-title:hover { text-decoration: underline; }
+        .entry-count-badge { background: #fff0f0; color: #cc0000; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 12px; white-space: nowrap; }
+        .topic-content { font-size: 14px; line-height: 1.6; color: #333; margin-bottom: 15px; white-space: pre-line; }
+        .topic-meta { display: flex; justify-content: space-between; font-size: 12px; color: #888; border-top: 1px solid #f2f2f2; padding-top: 10px; }
+        .back-home { display: inline-block; margin-bottom: 15px; color: #666; text-decoration: none; font-size: 13px; font-weight: 600; }
+        .back-home:hover { color: #cc0000; }
+        .cat-list { list-style: none; }
+        .cat-list li { border-bottom: 1px solid #f2f2f2; }
+        .cat-list li:last-child { border-bottom: none; }
+        .cat-list a { display: flex; justify-content: space-between; padding: 10px 5px; text-decoration: none; color: #cc0000; font-weight: 600; font-size: 14px; }
+        .cat-list a:hover { background-color: #fff5f5; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <a href="index.html" class="logo">
+            <span class="logo-circle"></span> redforums
+        </a>
+        <div class="nav-links" id="headerNav">
+            <a href="index.html">anasayfa</a>
+            <a href="giris.html">giriş</a>
+            <a href="kayit.html">kayıt ol</a>
+        </div>
+    </header>
+
+    <div class="container">
+        <main>
+            <a href="index.html" class="back-home">← tüm kategorilere dön</a>
+
+            <div class="category-header">
+                <h1 id="category-title"># kategori</h1>
+                <button class="btn-new-topic" onclick="handleNewTopicClick()">+ yeni konu aç</button>
+            </div>
+
+            <div class="search-bar-wrapper">
+                <input type="text" id="categorySearchInput" class="category-search-input" placeholder="başlık veya entry içinde ara...">
+                <button type="button" id="clearSearchBtn" class="clear-search-btn" title="aramayı temizle">×</button>
+            </div>
+            <div id="searchStatusInfo" class="search-status-info"></div>
+
+            <div class="auth-required-box" id="authRequiredBox">
+                <h3>başlık açmak için giriş yapmalısın</h3>
+                <p>redforums topluluğunda yeni bir konu başlatmak ve bilgi paylaşmak için önce üye girişi yapman veya yeni bir hesap oluşturman gerekiyor.</p>
+                <div class="auth-required-actions">
+                    <a href="giris.html" class="btn-auth-login">üye girişi yap</a>
+                    <a href="kayit.html" class="btn-auth-register">yeni hesap aç</a>
+                    <button type="button" class="btn-cancel" onclick="closeAuthWarning()">kapat</button>
+                </div>
+            </div>
+
+            <div class="new-topic-form" id="topicForm">
+                <h3>bu kategoriye yeni başlık aç</h3>
+                <div class="form-group">
+                    <label for="topicTitleInput">konu başlığı</label>
+                    <input type="text" id="topicTitleInput" placeholder="başlığı buraya yazın...">
+                </div>
+                <div class="form-group">
+                    <label for="topicContentInput">içerik (ilk entry)</label>
+                    <div class="md-toolbar">
+                        <button type="button" class="md-tool-btn" onclick="applyMarkdownFormat('topicContentInput', 'bold')">B</button>
+                        <button type="button" class="md-tool-btn" onclick="applyMarkdownFormat('topicContentInput', 'italic')"><em>I</em></button>
+                        <button type="button" class="md-tool-btn" onclick="applyMarkdownFormat('topicContentInput', 'inlineCode')">`kod`</button>
+                        <button type="button" class="md-tool-btn" onclick="applyMarkdownFormat('topicContentInput', 'codeBlock')">&lt;/&gt; kod bloğu</button>
+                        <button type="button" class="md-tool-btn" onclick="applyMarkdownFormat('topicContentInput', 'quote')">“” alıntı</button>
+                    </div>
+                    <textarea id="topicContentInput" rows="5" placeholder="düşüncelerinizi detaylıca yazın... (kod bloğu için üstteki </> butonunu kullanabilirsiniz)"></textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn-cancel" onclick="closeTopicForm()">vazgeç</button>
+                    <button type="button" class="btn-submit" onclick="addTopic()">başlığı yayınla</button>
+                </div>
+            </div>
+
+            <div id="topics-container">
+                <div class="topic-card"><p class="topic-content">başlıklar yükleniyor...</p></div>
+            </div>
+        </main>
+
+        <aside>
+            <div class="sidebar-card">
+                <h3>diğer kategoriler</h3>
+                <ul class="cat-list">
+                    <li><a href="kategori.html?kat=tarih"><span># tarih</span> <span>→</span></a></li>
+                    <li><a href="kategori.html?kat=bilim"><span># bilim</span> <span>→</span></a></li>
+                    <li><a href="kategori.html?kat=siyaset"><span># siyaset</span> <span>→</span></a></li>
+                    <li><a href="kategori.html?kat=yazilim"><span># yazılım</span> <span>→</span></a></li>
+                    <li><a href="kategori.html?kat=oyun"><span># oyun</span> <span>→</span></a></li>
+                </ul>
+            </div>
+        </aside>
+    </div>
+
+    <footer>
+        © 2026 redforums - tarih, bilim, siyaset, yazılım, oyun forum sitesi
+    </footer>
+
+    <script src="auth.js"></script>
+    <script src="markdown.js"></script>
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const currentCategory = (urlParams.get("kat") || "yazilim").toLowerCase();
+
+        document.getElementById("category-title").textContent = `# ${currentCategory}`;
+        document.title = `redforums | # ${currentCategory}`;
+
+        const searchInput = document.getElementById("categorySearchInput");
+        const clearSearchBtn = document.getElementById("clearSearchBtn");
+        const searchStatusInfo = document.getElementById("searchStatusInfo");
+        searchInput.placeholder = `# ${currentCategory} içinde başlık veya entry ara...`;
+
+        function updateHeaderAuth() {
+            const currentUser = getCurrentUser();
+            const headerNav = document.getElementById("headerNav");
+            if (currentUser && currentUser.username) {
+                headerNav.innerHTML = `
+                    <a href="index.html">anasayfa</a>
+                    <a href="profil.html?user=${currentUser.username}" class="user-badge" style="text-decoration:none;">@${currentUser.username}</a>
+                    <button type="button" onclick="logoutUser()">çıkış yap</button>
+                `;
+            }
+        }
+
+        async function loadTopicsFromDB(query = "") {
+            const container = document.getElementById("topics-container");
+            const cleanQuery = query.trim().toLocaleLowerCase("tr-TR");
+
+            let endpoint = `${API_URL}/topics?category=${encodeURIComponent(currentCategory)}`;
+            if (cleanQuery) {
+                endpoint += `&q=${encodeURIComponent(cleanQuery)}`;
+            }
+
+            try {
+                const res = await fetch(endpoint);
+                const topics = await res.json();
+
+                container.innerHTML = "";
+
+                if (cleanQuery) {
+                    searchStatusInfo.style.display = "block";
+                    searchStatusInfo.textContent = `"${cleanQuery}" araması için # ${currentCategory} kategorisinde ${topics.length} sonuç bulundu.`;
+                } else {
+                    searchStatusInfo.style.display = "none";
+                }
+
+                if (!topics || topics.length === 0) {
+                    const emptyText = cleanQuery
+                        ? `"${cleanQuery}" ile eşleşen bir başlık veya entry bulunamadı.`
+                        : `bu kategoride henüz veritabanına kayıtlı başlık yok. ilk başlığı sen aç!`;
+                    container.innerHTML = `<div class="topic-card"><p class="topic-content">${emptyText}</p></div>`;
+                    return;
+                }
+
+                topics.forEach((topic) => {
+                    const card = document.createElement("div");
+                    card.className = "topic-card";
+
+                    if (cleanQuery && !topic.title.toLocaleLowerCase("tr-TR").includes(cleanQuery)) {
+                        const matchBadge = document.createElement("div");
+                        matchBadge.className = "match-hint-badge";
+                        matchBadge.textContent = "entry içeriğinde eşleşti";
+                        card.appendChild(matchBadge);
+                    }
+
+                    const titleRow = document.createElement("div");
+                    titleRow.className = "topic-title-row";
+
+                    const titleLink = document.createElement("a");
+                    titleLink.className = "topic-title";
+                    titleLink.href = `baslik.html?id=${topic.id}`;
+                    titleLink.textContent = topic.title;
+
+                    const badge = document.createElement("span");
+                    badge.className = "entry-count-badge";
+                    badge.textContent = `${topic.entry_count} entry`;
+
+                    titleRow.appendChild(titleLink);
+                    titleRow.appendChild(badge);
+
+                    const contentDiv = document.createElement("div");
+                    contentDiv.className = "topic-content";
+                    contentDiv.textContent = stripMarkdownPreview(topic.first_entry || "");
+
+                    const metaDiv = document.createElement("div");
+                    metaDiv.className = "topic-meta";
+                    metaDiv.innerHTML = `<a href="profil.html?user=${topic.author_username}" style="color:#cc0000; font-weight:700; text-decoration:none;">@${topic.author_username}</a><span>${topic.created_at}</span>`;
+
+                    card.appendChild(titleRow);
+                    card.appendChild(contentDiv);
+                    card.appendChild(metaDiv);
+                    container.appendChild(card);
+                });
+            } catch (error) {
+                container.innerHTML = '<div class="topic-card"><p class="topic-content">sunucuya bağlanılamadı. terminalde node server.js çalıştığından emin olun.</p></div>';
+            }
+        }
+
+        let searchTimeout = null;
+        searchInput.addEventListener("input", () => {
+            const val = searchInput.value;
+            clearSearchBtn.style.display = val.length > 0 ? "block" : "none";
+
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                loadTopicsFromDB(val);
+            }, 300);
+        });
+
+        clearSearchBtn.addEventListener("click", () => {
+            searchInput.value = "";
+            clearSearchBtn.style.display = "none";
+            searchInput.focus();
+            loadTopicsFromDB("");
+        });
+
+        function handleNewTopicClick() {
+            const currentUser = getCurrentUser();
+            const authBox = document.getElementById("authRequiredBox");
+            const topicForm = document.getElementById("topicForm");
+
+            if (!currentUser) {
+                topicForm.style.display = "none";
+                authBox.style.display = (authBox.style.display === "block") ? "none" : "block";
+                return;
+            }
+
+            authBox.style.display = "none";
+            topicForm.style.display = (topicForm.style.display === "block") ? "none" : "block";
+            if (topicForm.style.display === "block") document.getElementById("topicTitleInput").focus();
+        }
+
+        function closeAuthWarning() { document.getElementById("authRequiredBox").style.display = "none"; }
+        function closeTopicForm() { document.getElementById("topicForm").style.display = "none"; }
+
+        async function addTopic() {
+            const currentUser = getCurrentUser();
+            if (!currentUser) return;
+
+            const titleInput = document.getElementById("topicTitleInput");
+            const contentInput = document.getElementById("topicContentInput");
+            const title = titleInput.value.trim();
+            const content = contentInput.value.trim();
+
+            if (!title || !content) {
+                alert("lütfen hem konu başlığını hem de içeriği doldurun!");
+                return;
+            }
+
+            try {
+                const res = await authFetch(`${API_URL}/topics`, {
+                    method: "POST",
+                    body: JSON.stringify({
+                        category: currentCategory,
+                        title: title,
+                        content: content
+                    })
+                });
+
+                const data = await res.json();
+                if (!res.ok) {
+                    alert(data.error || "Başlık eklenemedi.");
+                    return;
+                }
+
+                titleInput.value = "";
+                contentInput.value = "";
+                searchInput.value = "";
+                clearSearchBtn.style.display = "none";
+                closeTopicForm();
+                loadTopicsFromDB("");
+            } catch (err) {
+                alert("Sunucu bağlantı hatası.");
+            }
+        }
+
+        updateHeaderAuth();
+        loadTopicsFromDB("");
+    </script>
+</body>
+</html>

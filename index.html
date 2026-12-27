@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>redforums | kırmızı bilgi kaynağı</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header>
+        <a href="index.html" class="logo">
+            <span class="logo-circle"></span> redforums
+        </a>
+        <nav class="nav-links" id="headerNav">
+            <a href="giris.html">giriş</a>
+            <a href="kayit.html">kayıt ol</a>
+        </nav>
+    </header>
+
+    <div class="container">
+        <main>
+            <h2 class="section-title">gündemdeki kategoriler</h2>
+
+            <div class="categories-box">
+                <a href="kategori.html?kat=tarih" class="cat-item">
+                    <span class="cat-name"># tarih</span>
+                    <span class="browse-btn">göz at</span>
+                </a>
+                <a href="kategori.html?kat=bilim" class="cat-item">
+                    <span class="cat-name"># bilim</span>
+                    <span class="browse-btn">göz at</span>
+                </a>
+                <a href="kategori.html?kat=siyaset" class="cat-item">
+                    <span class="cat-name"># Siyaset</span>
+                    <span class="browse-btn">göz at</span>
+                </a>
+                <a href="kategori.html?kat=yazilim" class="cat-item">
+                    <span class="cat-name"># yazılım</span>
+                    <span class="browse-btn">göz at</span>
+                </a>
+                <a href="kategori.html?kat=oyun" class="cat-item">
+                    <span class="cat-name"># oyun</span>
+                    <span class="browse-btn">göz at</span>
+                </a>
+            </div>
+
+            <h2 class="section-title" id="featuredTitle">örnek başlık: c# vs java</h2>
+
+            <div class="entry-card" id="featuredCard">
+                <p class="entry-content" id="featuredContent">
+                    yazılıma yeni başlayacakların her dönem sorduğu klasik ama eskimeyen kıyaslama. c# microsoft ekosistemi ve modern syntax'ı ile bir adım önde gibi görünse de java'nın kurumsal dünyadaki gücü yadsınamaz.
+                </p>
+                <div class="entry-meta">
+                    <span class="entry-id" id="featuredAuthor">#1</span>
+                    <span id="featuredDate">30.06.2026 12:38</span>
+                </div>
+            </div>
+        </main>
+
+        <aside>
+            <div class="sidebar-card" id="loginCard">
+                <h3>üye girişi</h3>
+                <div class="info-banner">
+                    başlık açmak ve entry girmek için giriş yapmalısın.
+                </div>
+
+                <div id="quickLoginAlert" class="alert-msg"></div>
+
+                <form id="quickLoginForm">
+                    <div class="form-group">
+                        <label for="quickIdentifier">kullanıcı adı veya e-posta</label>
+                        <input type="text" id="quickIdentifier" placeholder="örn: raymond" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="quickPassword">şifre</label>
+                        <input type="password" id="quickPassword" placeholder="••••••••" required>
+                    </div>
+
+                    <div class="forgot-row">
+                        <a href="giris.html">şifremi unuttum</a>
+                    </div>
+
+                    <button type="submit" class="btn-red">giriş yap</button>
+                </form>
+
+                <a href="kayit.html" class="btn-outline">yeni hesap aç</a>
+            </div>
+
+            <div class="sidebar-card" id="profileCard" style="display: none;">
+                <h3 id="welcomeUsername">hoş geldin @kullanici</h3>
+                <p style="font-size: 13px; color: #555; margin-bottom: 16px; line-height: 1.5;">
+                    oturumun aktif. kategorilere göz atabilir, profilini inceleyebilir veya aşağıdan yeni bir başlık başlatabilirsin.
+                </p>
+                <a href="profil.html" id="goProfileBtn" class="btn-red" style="display:block; text-align:center; text-decoration:none; margin-bottom:10px;">profilime git</a>
+                <button type="button" class="btn-outline" onclick="logoutUser()">oturumu kapat</button>
+            </div>
+
+            <div class="sidebar-card disabled-card" id="quickTopicCard">
+                <h3>yeni başlık aç</h3>
+
+                <div id="quickTopicAlert" class="alert-msg"></div>
+
+                <form id="quickTopicForm">
+                    <div class="form-group">
+                        <label for="quickCategory">kategori</label>
+                        <select id="quickCategory" disabled>
+                            <option value="tarih"># tarih</option>
+                            <option value="bilim"># bilim</option>
+                            <option value="siyaset"># siyaset</option>
+                            <option value="yazilim" selected># yazılım</option>
+                            <option value="oyun"># oyun</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="quickTopicTitle">başlık adı</label>
+                        <input type="text" id="quickTopicTitle" placeholder="giriş yapmalısınız" disabled>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="quickTopicContent">ilk entry</label>
+                        <textarea id="quickTopicContent" rows="4" placeholder="giriş yapmalısınız" disabled></textarea>
+                    </div>
+
+                    <button type="submit" id="quickTopicBtn" class="btn-red" style="display: none;">başlığı yayınla</button>
+                </form>
+            </div>
+        </aside>
+    </div>
+
+    <footer>
+        © 2026 redforums - tarih, bilim, siyaset, yazılım, oyun forum sitesi
+    </footer>
+
+    <script src="auth.js"></script>
+    <script>
+        function syncAuthUI() {
+            const user = getCurrentUser();
+            const headerNav = document.getElementById("headerNav");
+            const loginCard = document.getElementById("loginCard");
+            const profileCard = document.getElementById("profileCard");
+            const quickTopicCard = document.getElementById("quickTopicCard");
+
+            const catSelect = document.getElementById("quickCategory");
+            const titleInput = document.getElementById("quickTopicTitle");
+            const contentInput = document.getElementById("quickTopicContent");
+            const submitBtn = document.getElementById("quickTopicBtn");
+
+            if (user && user.username) {
+                headerNav.innerHTML = `
+                    <a href="profil.html?user=${user.username}" class="user-badge" style="text-decoration:none;">@${user.username}</a>
+                    <button type="button" onclick="logoutUser()">çıkış yap</button>
+                `;
+                loginCard.style.display = "none";
+                profileCard.style.display = "block";
+                document.getElementById("welcomeUsername").textContent = `hoş geldin @${user.username}`;
+                document.getElementById("goProfileBtn").href = `profil.html?user=${user.username}`;
+
+                quickTopicCard.classList.remove("disabled-card");
+                catSelect.disabled = false;
+                titleInput.disabled = false;
+                titleInput.placeholder = "başlığı buraya yazın...";
+                contentInput.disabled = false;
+                contentInput.placeholder = "ilk entry içeriğini yazın...";
+                submitBtn.style.display = "block";
+            }
+        }
+
+        async function loadLatestTopic() {
+            try {
+                const res = await fetch(`${API_URL}/topics`);
+                const topics = await res.json();
+                if (topics && topics.length > 0) {
+                    const latest = topics[0];
+                    const titleEl = document.getElementById("featuredTitle");
+                    titleEl.innerHTML = `<a href="baslik.html?id=${latest.id}" style="color:#111; text-decoration:none;">son başlık (${latest.category}): ${latest.title}</a>`;
+                    document.getElementById("featuredContent").textContent = latest.first_entry;
+                    document.getElementById("featuredAuthor").innerHTML = `#${latest.id} • <a href="profil.html?user=${latest.author_username}" style="color:#cc0000; text-decoration:none;">@${latest.author_username}</a>`;
+                    document.getElementById("featuredDate").textContent = latest.created_at;
+                }
+            } catch (e) {}
+        }
+
+        const quickLoginForm = document.getElementById("quickLoginForm");
+        if (quickLoginForm) {
+            quickLoginForm.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const alertBox = document.getElementById("quickLoginAlert");
+                const identifier = document.getElementById("quickIdentifier").value.trim().toLowerCase();
+                const password = document.getElementById("quickPassword").value;
+
+                try {
+                    const res = await fetch(`${API_URL}/login`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ identifier, password })
+                    });
+                    const data = await res.json();
+
+                    if (!res.ok) {
+                        alertBox.textContent = data.error || "giriş başarısız.";
+                        alertBox.className = "alert-msg alert-err";
+                        alertBox.style.display = "block";
+                        return;
+                    }
+
+                    saveSession(data.token, data.user);
+                    window.location.reload();
+                } catch (err) {
+                    alertBox.textContent = "sunucuya bağlanılamadı (node server.js açık mı?).";
+                    alertBox.className = "alert-msg alert-err";
+                    alertBox.style.display = "block";
+                }
+            });
+        }
+
+        const quickTopicForm = document.getElementById("quickTopicForm");
+        if (quickTopicForm) {
+            quickTopicForm.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const user = getCurrentUser();
+                if (!user) return;
+
+                const category = document.getElementById("quickCategory").value;
+                const title = document.getElementById("quickTopicTitle").value.trim();
+                const content = document.getElementById("quickTopicContent").value.trim();
+                const alertBox = document.getElementById("quickTopicAlert");
+
+                if (!title || !content) {
+                    alertBox.textContent = "başlık ve içerik alanlarını doldurun.";
+                    alertBox.className = "alert-msg alert-err";
+                    alertBox.style.display = "block";
+                    return;
+                }
+
+                try {
+                    const res = await authFetch(`${API_URL}/topics`, {
+                        method: "POST",
+                        body: JSON.stringify({ category, title, content })
+                    });
+                    const data = await res.json();
+
+                    if (!res.ok) {
+                        alertBox.textContent = data.error || "başlık eklenemedi.";
+                        alertBox.className = "alert-msg alert-err";
+                        alertBox.style.display = "block";
+                        return;
+                    }
+
+                    document.getElementById("quickTopicTitle").value = "";
+                    document.getElementById("quickTopicContent").value = "";
+
+                    alertBox.textContent = "başlık veritabanına kaydedildi!";
+                    alertBox.className = "alert-msg alert-ok";
+                    alertBox.style.display = "block";
+                    loadLatestTopic();
+                } catch (err) {
+                    alertBox.textContent = "sunucu bağlantı hatası.";
+                    alertBox.className = "alert-msg alert-err";
+                    alertBox.style.display = "block";
+                }
+            });
+        }
+
+        syncAuthUI();
+        loadLatestTopic();
+    </script>
+</body>
+</html>

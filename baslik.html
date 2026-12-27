@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>redforums | başlık</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .back-link { display: inline-block; margin-bottom: 12px; color: #666; text-decoration: none; font-size: 13px; font-weight: 600; }
+        .back-link:hover { color: #cc0000; }
+        .topic-main-header { border-bottom: 2px solid #cc0000; padding-bottom: 12px; margin-bottom: 22px; }
+        .topic-header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .topic-cat-tag { display: inline-block; background: #fff0f0; color: #cc0000; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 12px; text-decoration: none; }
+        .btn-delete-topic { background: white; color: #cc0000; border: 1px solid #f5c2c2; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
+        .btn-delete-topic:hover { background: #cc0000; color: white; border-color: #cc0000; }
+        .topic-main-header h1 { font-size: 26px; color: #111; }
+        
+        .entry-item { background: white; border: 1px solid #eaeaea; border-radius: 8px; padding: 20px; margin-bottom: 18px; box-shadow: 0 2px 6px rgba(0,0,0,0.03); }
+        .entry-body { font-size: 15px; line-height: 1.65; color: #222; margin-bottom: 14px; white-space: pre-line; }
+        
+        .inline-edit-box { margin-bottom: 14px; }
+        .inline-edit-textarea { width: 100%; padding: 10px; border: 1px solid #cc0000; border-radius: 6px; font-size: 14px; line-height: 1.5; margin-bottom: 8px; outline: none; }
+        .inline-edit-actions { display: flex; gap: 8px; justify-content: flex-end; }
+        .btn-save-sm { background: #cc0000; color: white; border: none; padding: 6px 14px; border-radius: 5px; font-size: 12px; font-weight: bold; cursor: pointer; }
+        .btn-cancel-sm { background: #eee; color: #333; border: none; padding: 6px 12px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer; }
+
+        .entry-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            font-size: 12px;
+            color: #888;
+            border-top: 1px solid #f2f2f2;
+            padding-top: 12px;
+        }
+        .entry-actions { display: flex; align-items: center; gap: 8px; }
+        .action-btn {
+            background: #f8f8f8;
+            border: 1px solid #e2e2e2;
+            color: #444;
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.15s;
+        }
+        .action-btn:hover { border-color: #cc0000; color: #cc0000; background: #fff5f5; }
+        .action-btn.liked { background: #cc0000; color: white; border-color: #cc0000; }
+        
+        .owner-controls { display: inline-flex; gap: 8px; margin-left: 8px; }
+        .owner-link { background: none; border: none; color: #666; font-size: 12px; cursor: pointer; text-decoration: underline; padding: 0; }
+        .owner-link:hover { color: #cc0000; }
+        .owner-link.danger:hover { color: #a30000; font-weight: bold; }
+
+        .entry-author { color: #cc0000; font-weight: 700; text-decoration: none; }
+        .entry-author:hover { text-decoration: underline; }
+
+        .comments-section {
+            margin-top: 15px;
+            padding: 15px 12px 12px 16px;
+            border-top: 1px dashed #e5e5e5;
+            border-left: 3px solid #f5c2c2;
+            background-color: #fcfcfc;
+            border-radius: 0 6px 6px 0;
+        }
+        .comment-item { padding: 10px 0; border-bottom: 1px solid #efefef; font-size: 13px; }
+        .comment-item:last-of-type { border-bottom: none; }
+        .comment-text { color: #333; line-height: 1.5; margin-bottom: 4px; white-space: pre-line; }
+        .comment-meta { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #888; }
+        .comment-meta a { color: #cc0000; font-weight: 700; text-decoration: none; }
+        .comment-meta a:hover { text-decoration: underline; }
+        
+        .comment-form-row { display: flex; gap: 8px; margin-top: 10px; }
+        .comment-input { flex: 1; padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; outline: none; }
+        .comment-input:focus { border-color: #cc0000; }
+        .comment-send-btn { background: #cc0000; color: white; border: none; padding: 8px 14px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer; }
+        .comment-send-btn:hover { background: #a30000; }
+        .comment-login-hint { font-size: 12px; color: #777; margin-top: 8px; }
+        .comment-login-hint a { color: #cc0000; font-weight: 600; text-decoration: none; }
+
+        .reply-box { background: white; border: 1px solid #eaeaea; border-top: 3px solid #cc0000; border-radius: 8px; padding: 22px; margin-top: 30px; }
+        .reply-box h3 { color: #cc0000; font-size: 17px; margin-bottom: 12px; }
+        .cat-list { list-style: none; }
+        .cat-list li { border-bottom: 1px solid #f2f2f2; }
+        .cat-list li:last-child { border-bottom: none; }
+        .cat-list a { display: flex; justify-content: space-between; padding: 10px 5px; text-decoration: none; color: #cc0000; font-weight: 600; font-size: 14px; }
+        .cat-list a:hover { background-color: #fff5f5; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <a href="index.html" class="logo">
+            <span class="logo-circle"></span> redforums
+        </a>
+        <div class="nav-links" id="headerNav">
+            <a href="index.html">anasayfa</a>
+            <a href="giris.html">giriş</a>
+            <a href="kayit.html">kayıt ol</a>
+        </div>
+    </header>
+
+    <div class="container">
+        <main>
+            <a href="index.html" id="backToCatLink" class="back-link">← kategoriye dön</a>
+
+            <div class="topic-main-header">
+                <div class="topic-header-top">
+                    <a href="#" id="topicCatBadge" class="topic-cat-tag"># kategori</a>
+                    <button type="button" id="deleteTopicBtn" class="btn-delete-topic" style="display: none;" onclick="deleteWholeTopic()">başlığı sil</button>
+                </div>
+                <h1 id="topicMainTitle">yükleniyor...</h1>
+            </div>
+
+            <div id="entriesContainer"></div>
+            <div class="reply-box" id="replySection"></div>
+        </main>
+
+        <aside>
+            <div class="sidebar-card">
+                <h3>kategoriler</h3>
+                <ul class="cat-list">
+                    <li><a href="kategori.html?kat=tarih"><span># tarih</span> <span>→</span></a></li>
+                    <li><a href="kategori.html?kat=bilim"><span># bilim</span> <span>→</span></a></li>
+                    <li><a href="kategori.html?kat=siyaset"><span># siyaset</span> <span>→</span></a></li>
+                    <li><a href="kategori.html?kat=yazilim"><span># yazılım</span> <span>→</span></a></li>
+                    <li><a href="kategori.html?kat=oyun"><span># oyun</span> <span>→</span></a></li>
+                </ul>
+            </div>
+        </aside>
+    </div>
+
+    <footer>
+        © 2026 redforums - tarih, bilim, siyaset, yazılım, oyun forum sitesi
+    </footer>
+
+    <script src="auth.js"></script>
+    <script src="markdown.js"></script>
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const topicId = urlParams.get("id");
+        const openCommentBoxes = new Set();
+        let currentTopicCategory = "yazilim";
+
+        function updateHeaderAuth() {
+            const user = getCurrentUser();
+            const headerNav = document.getElementById("headerNav");
+            if (user && user.username) {
+                headerNav.innerHTML = `
+                    <a href="index.html">anasayfa</a>
+                    <a href="profil.html?user=${user.username}" class="user-badge" style="text-decoration:none;">@${user.username}</a>
+                    <button type="button" onclick="logoutUser()">çıkış yap</button>
+                `;
+            }
+        }
+
+        async function loadTopicDetails() {
+            if (!topicId) {
+                document.getElementById("topicMainTitle").textContent = "geçersiz başlık adresi.";
+                return;
+            }
+
+            const user = getCurrentUser();
+            const usernameParam = user ? `?username=${encodeURIComponent(user.username)}` : "";
+
+            try {
+                const res = await fetch(`${API_URL}/topics/${topicId}${usernameParam}`);
+                const data = await res.json();
+
+                if (!res.ok) {
+                    document.getElementById("topicMainTitle").textContent = data.error || "başlık bulunamadı.";
+                    return;
+                }
+
+                const { topic, entries } = data;
+                currentTopicCategory = topic.category;
+                document.title = `redforums | ${topic.title}`;
+                document.getElementById("topicMainTitle").textContent = topic.title;
+
+                const catBadge = document.getElementById("topicCatBadge");
+                catBadge.textContent = `# ${topic.category}`;
+                catBadge.href = `kategori.html?kat=${topic.category}`;
+
+                const backLink = document.getElementById("backToCatLink");
+                backLink.textContent = `← # ${topic.category} kategorisine dön`;
+                backLink.href = `kategori.html?kat=${topic.category}`;
+
+                const deleteTopicBtn = document.getElementById("deleteTopicBtn");
+                if (user && user.username === topic.author_username) {
+                    deleteTopicBtn.style.display = "inline-block";
+                } else {
+                    deleteTopicBtn.style.display = "none";
+                }
+
+                const container = document.getElementById("entriesContainer");
+                container.innerHTML = "";
+
+                entries.forEach((entry, index) => {
+                    if (entry.comments.length > 0) openCommentBoxes.add(entry.id);
+
+                    const card = document.createElement("div");
+                    card.className = "entry-item";
+                    card.id = `entry-card-${entry.id}`;
+
+                    const body = document.createElement("div");
+                    body.className = "entry-body";
+                    body.id = `entry-body-${entry.id}`;
+                    body.innerHTML = renderMarkdown(entry.content);
+
+                    const footer = document.createElement("div");
+                    footer.className = "entry-footer";
+
+                    const actionsDiv = document.createElement("div");
+                    actionsDiv.className = "entry-actions";
+
+                    const likeBtn = document.createElement("button");
+                    likeBtn.className = `action-btn ${entry.user_liked ? "liked" : ""}`;
+                    likeBtn.innerHTML = `▲ beğen (${entry.like_count})`;
+                    likeBtn.onclick = () => toggleLike(entry.id);
+
+                    const discussBtn = document.createElement("button");
+                    discussBtn.className = "action-btn";
+                    discussBtn.innerHTML = `💬 tartış (${entry.comments.length})`;
+                    discussBtn.onclick = () => toggleComments(entry.id);
+
+                    actionsDiv.appendChild(likeBtn);
+                    actionsDiv.appendChild(discussBtn);
+
+                    const metaSpan = document.createElement("span");
+                    metaSpan.innerHTML = `#${index + 1} • <a href="profil.html?user=${entry.author_username}" class="entry-author">@${entry.author_username}</a> • ${entry.created_at}`;
+
+                    if (user && user.username === entry.author_username) {
+                        const ownerSpan = document.createElement("span");
+                        ownerSpan.className = "owner-controls";
+
+                        const editBtn = document.createElement("button");
+                        editBtn.className = "owner-link";
+                        editBtn.textContent = "düzenle";
+                        editBtn.onclick = () => startEditEntry(entry.id, entry.content);
+
+                        const delBtn = document.createElement("button");
+                        delBtn.className = "owner-link danger";
+                        delBtn.textContent = "sil";
+                        delBtn.onclick = () => deleteEntry(entry.id);
+
+                        ownerSpan.appendChild(editBtn);
+                        ownerSpan.appendChild(delBtn);
+                        metaSpan.appendChild(ownerSpan);
+                    }
+
+                    footer.appendChild(actionsDiv);
+                    footer.appendChild(metaSpan);
+
+                    const commentsSection = document.createElement("div");
+                    commentsSection.className = "comments-section";
+                    commentsSection.id = `comments-box-${entry.id}`;
+                    commentsSection.style.display = openCommentBoxes.has(entry.id) ? "block" : "none";
+
+                    if (entry.comments.length === 0) {
+                        const emptyMsg = document.createElement("div");
+                        emptyMsg.className = "comment-meta";
+                        emptyMsg.textContent = "bu entry hakkında henüz tartışma başlatılmamış. ilk cevabı sen yaz!";
+                        commentsSection.appendChild(emptyMsg);
+                    } else {
+                        entry.comments.forEach((c) => {
+                            const cItem = document.createElement("div");
+                            cItem.className = "comment-item";
+                            cItem.id = `comment-item-${c.id}`;
+
+                            const cText = document.createElement("div");
+                            cText.className = "comment-text";
+                            cText.id = `comment-text-${c.id}`;
+                            cText.innerHTML = renderMarkdown(c.content);
+
+                            const cMeta = document.createElement("div");
+                            cMeta.className = "comment-meta";
+
+                            const leftMeta = document.createElement("span");
+                            leftMeta.innerHTML = `<a href="profil.html?user=${c.author_username}">@${c.author_username}</a> • ${c.created_at}`;
+                            cMeta.appendChild(leftMeta);
+
+                            if (user && user.username === c.author_username) {
+                                const cOwnerSpan = document.createElement("span");
+                                cOwnerSpan.className = "owner-controls";
+
+                                const cEditBtn = document.createElement("button");
+                                cEditBtn.className = "owner-link";
+                                cEditBtn.textContent = "düzenle";
+                                cEditBtn.onclick = () => startEditComment(c.id, c.content);
+
+                                const cDelBtn = document.createElement("button");
+                                cDelBtn.className = "owner-link danger";
+                                cDelBtn.textContent = "sil";
+                                cDelBtn.onclick = () => deleteComment(c.id);
+
+                                cOwnerSpan.appendChild(cEditBtn);
+                                cOwnerSpan.appendChild(cDelBtn);
+                                cMeta.appendChild(cOwnerSpan);
+                            }
+
+                            cItem.appendChild(cText);
+                            cItem.appendChild(cMeta);
+                            commentsSection.appendChild(cItem);
+                        });
+                    }
+
+                    if (user) {
+                        const formRow = document.createElement("div");
+                        formRow.className = "comment-form-row";
+
+                        const input = document.createElement("input");
+                        input.type = "text";
+                        input.className = "comment-input";
+                        input.id = `comment-input-${entry.id}`;
+                        input.placeholder = `@${user.username} olarak bu entry'ye cevap yaz...`;
+                        input.addEventListener("keypress", (e) => {
+                            if (e.key === "Enter") submitComment(entry.id);
+                        });
+
+                        const sendBtn = document.createElement("button");
+                        sendBtn.type = "button";
+                        sendBtn.className = "comment-send-btn";
+                        sendBtn.textContent = "yanıtla";
+                        sendBtn.onclick = () => submitComment(entry.id);
+
+                        formRow.appendChild(input);
+                        formRow.appendChild(sendBtn);
+                        commentsSection.appendChild(formRow);
+                    } else {
+                        const hint = document.createElement("div");
+                        hint.className = "comment-login-hint";
+                        hint.innerHTML = `bu entry'ye cevap yazmak için <a href="giris.html">giriş yap</a> veya <a href="kayit.html">kayıt ol</a>.`;
+                        commentsSection.appendChild(hint);
+                    }
+
+                    card.appendChild(body);
+                    card.appendChild(footer);
+                    card.appendChild(commentsSection);
+                    container.appendChild(card);
+                });
+
+                renderReplyBox();
+            } catch (err) {
+                document.getElementById("topicMainTitle").textContent = "sunucuya bağlanılamadı.";
+            }
+        }
+
+        function startEditEntry(entryId, oldContent) {
+            const bodyEl = document.getElementById(`entry-body-${entryId}`);
+            if (!bodyEl) return;
+
+            const taId = `edit-textarea-${entryId}`;
+            bodyEl.innerHTML = `
+                <div class="inline-edit-box">
+                    <div class="md-toolbar">
+                        <button type="button" class="md-tool-btn" onclick="applyMarkdownFormat('${taId}', 'bold')">B</button>
+                        <button type="button" class="md-tool-btn" onclick="applyMarkdownFormat('${taId}', 'italic')"><em>I</em></button>
+                        <button type="button" class="md-tool-btn" onclick="applyMarkdownFormat('${taId}', 'inlineCode')">\`kod\`</button>
+                        <button type="button" class="md-tool-btn" onclick="applyMarkdownFormat('${taId}', 'codeBlock')">&lt;/&gt; kod bloğu</button>
+                        <button type="button" class="md-tool-btn" onclick="applyMarkdownFormat('${taId}', 'quote')">“” alıntı</button>
+                    </div>
+                    <textarea id="${taId}" class="inline-edit-textarea" rows="5"></textarea>
+                    <div class="inline-edit-actions">
+                        <button type="button" class="btn-cancel-sm" onclick="loadTopicDetails()">vazgeç</button>
+                        <button type="button" class="btn-save-sm" onclick="saveEditEntry(${entryId})">kaydet</button>
+                    </div>
+                </div>
+            `;
+            const ta = document.getElementById(taId);
+            ta.value = oldContent;
+            ta.focus();
+        }
+
+        async function saveEditEntry(entryId) {
+            if (!getCurrentUser()) return;
+            const newContent = document.getElementById(`edit-textarea-${entryId}`).value.trim();
+            if (!newContent) {
+                alert("entry içeriği boş bırakılamaz.");
+                return;
+            }
+
+            try {
+                const res = await authFetch(`${API_URL}/entries/${entryId}`, {
+                    method: "PUT",
+                    body: JSON.stringify({ content: newContent })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    alert(data.error || "güncelleme başarısız.");
+                    return;
+                }
+                loadTopicDetails();
+            } catch (err) {
+                alert("sunucu bağlantı hatası.");
+            }
+        }
+
+        async function deleteEntry(entryId) {
+            if (!getCurrentUser()) return;
+            if (!confirm("bu entry'yi silmek istediğinize emin misiniz? (eğer başlıktaki tek entry ise başlık da silinir)")) {
+                return;
+            }
+
+            try {
+                const res = await authFetch(`${API_URL}/entries/${entryId}`, {
+                    method: "DELETE"
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    alert(data.error || "silme işlemi başarısız.");
+                    return;
+                }
+
+                if (data.topicDeleted) {
+                    window.location.href = `kategori.html?kat=${currentTopicCategory}`;
+                } else {
+                    loadTopicDetails();
+                }
+            } catch (err) {
+                alert("sunucu bağlantı hatası.");
+            }
+        }
+
+        async function deleteWholeTopic() {
+            if (!getCurrentUser()) return;
+            if (!confirm("bu başlığı ve altındaki tüm entry/yorumları kalıcı olarak silmek istediğinize emin misiniz?")) {
+                return;
+            }
+
+            try {
+                const res = await authFetch(`${API_URL}/topics/${topicId}`, {
+                    method: "DELETE"
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    alert(data.error || "başlık silinemedi.");
+                    return;
+                }
+                window.location.href = `kategori.html?kat=${currentTopicCategory}`;
+            } catch (err) {
+                alert("sunucu bağlantı hatası.");
+            }
+        }
+
+        function startEditComment(commentId, oldContent) {
+            const textEl = document.getElementById(`comment-text-${commentId}`);
+            if (!textEl) return;
+
+            textEl.innerHTML = `
+                <div class="comment-form-row" style="margin-top:4px; margin-bottom:6px;">
+                    <input type="text" id="edit-comment-input-${commentId}" class="comment-input">
+                    <button type="button" class="btn-save-sm" onclick="saveEditComment(${commentId})">kaydet</button>
+                    <button type="button" class="btn-cancel-sm" onclick="loadTopicDetails()">iptal</button>
+                </div>
+            `;
+            const inp = document.getElementById(`edit-comment-input-${commentId}`);
+            inp.value = oldContent;
+            inp.focus();
+        }
+
+        async function saveEditComment(commentId) {
+            if (!getCurrentUser()) return;
+            const newContent = document.getElementById(`edit-comment-input-${commentId}`).value.trim();
+            if (!newContent) return;
+
+            try {
+                const res = await authFetch(`${API_URL}/comments/${commentId}`, {
+                    method: "PUT",
+                    body: JSON.stringify({ content: newContent })
+                });
+                if (res.ok) loadTopicDetails();
+            } catch (err) {
+                alert("yorum güncellenemedi.");
+            }
+        }
+
+        async function deleteComment(commentId) {
+            if (!getCurrentUser()) return;
+            if (!confirm("bu yorumu silmek istediğinize emin misiniz?")) return;
+
+            try {
+                const res = await authFetch(`${API_URL}/comments/${commentId}`, {
+                    method: "DELETE"
+                });
+                if (res.ok) loadTopicDetails();
+            } catch (err) {
+                alert("yorum silinemedi.");
+            }
+        }
+
+        async function toggleLike(entryId) {
+            if (!getCurrentUser()) {
+                alert("entry beğenmek için önce üye girişi yapmalısın!");
+                window.location.href = "giris.html";
+                return;
+            }
+
+            try {
+                const res = await authFetch(`${API_URL}/entries/${entryId}/like`, {
+                    method: "POST"
+                });
+                if (res.ok) loadTopicDetails();
+            } catch (err) {
+                alert("sunucu hatası.");
+            }
+        }
+
+        function toggleComments(entryId) {
+            const box = document.getElementById(`comments-box-${entryId}`);
+            if (!box) return;
+
+            if (box.style.display === "none") {
+                box.style.display = "block";
+                openCommentBoxes.add(entryId);
+                const inp = document.getElementById(`comment-input-${entryId}`);
+                if (inp) inp.focus();
+            } else {
+                box.style.display = "none";
+                openCommentBoxes.delete(entryId);
+            }
+        }
+
+        async function submitComment(entryId) {
+            if (!getCurrentUser()) return;
+            const input = document.getElementById(`comment-input-${entryId}`);
+            const content = input.value.trim();
+            if (!content) return;
+
+            try {
+                const res = await authFetch(`${API_URL}/entries/${entryId}/comments`, {
+                    method: "POST",
+                    body: JSON.stringify({ content: content })
+                });
+                if (res.ok) {
+                    openCommentBoxes.add(entryId);
+                    loadTopicDetails();
+                }
+            } catch (err) {
+                alert("yorum gönderilemedi.");
+            }
+        }
+
+        function renderReplyBox() {
+            const user = getCurrentUser();
+            const replySection = document.getElementById("replySection");
+
+            if (!user) {
+                replySection.innerHTML = `
+                    <h3>bu başlığa yeni entry gir</h3>
+                    <div class="info-banner" style="margin-bottom: 14px;">
+                        bu başlığa düşüncelerini yazmak için üye girişi yapmalısın.
+                    </div>
+                    <a href="giris.html" class="btn-red" style="display:inline-block; width:auto; padding:9px 18px; text-decoration:none; margin-right:8px;">giriş yap</a>
+                    <a href="kayit.html" class="btn-outline" style="display:inline-block; width:auto; padding:8px 18px;">kayıt ol</a>
+                `;
+                return;
+            }
+
+            replySection.innerHTML = `
+                <h3>@${user.username} olarak başlığa yeni entry gir</h3>
+                <div class="form-group">
+                    <div class="md-toolbar">
+                        <button type="button" class="md-tool-btn" onclick="applyMarkdownFormat('newEntryContent', 'bold')">B</button>
+                        <button type="button" class="md-tool-btn" onclick="applyMarkdownFormat('newEntryContent', 'italic')"><em>I</em></button>
+                        <button type="button" class="md-tool-btn" onclick="applyMarkdownFormat('newEntryContent', 'inlineCode')">\`kod\`</button>
+                        <button type="button" class="md-tool-btn" onclick="applyMarkdownFormat('newEntryContent', 'codeBlock')">&lt;/&gt; kod bloğu</button>
+                        <button type="button" class="md-tool-btn" onclick="applyMarkdownFormat('newEntryContent', 'quote')">“” alıntı</button>
+                    </div>
+                    <textarea id="newEntryContent" rows="5" placeholder="bu başlık hakkındaki kendi görüşünü yaz... (kod bloğu için üstteki </> butonunu kullanabilirsin)"></textarea>
+                </div>
+                <button type="button" class="btn-red" style="width:auto; padding:10px 22px;" onclick="submitEntry()">entry'yi yayınla</button>
+            `;
+        }
+
+        async function submitEntry() {
+            if (!getCurrentUser()) return;
+            const textarea = document.getElementById("newEntryContent");
+            const content = textarea.value.trim();
+            if (!content) {
+                alert("lütfen boş entry göndermeyin.");
+                return;
+            }
+
+            try {
+                const res = await authFetch(`${API_URL}/topics/${topicId}/entries`, {
+                    method: "POST",
+                    body: JSON.stringify({ content: content })
+                });
+                if (res.ok) {
+                    textarea.value = "";
+                    loadTopicDetails();
+                }
+            } catch (err) {
+                alert("sunucu bağlantı hatası.");
+            }
+        }
+
+        updateHeaderAuth();
+        loadTopicDetails();
+    </script>
+</body>
+</html>

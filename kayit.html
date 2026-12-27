@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>redforums | kayıt ol</title>
+    <link rel="stylesheet" href="auth.css">
+</head>
+<body>
+
+    <header>
+        <a href="index.html" class="logo">
+            <span class="logo-circle"></span> redforums
+        </a>
+        <nav class="nav-links">
+            <a href="index.html">anasayfa</a>
+            <a href="giris.html">giriş</a>
+            <a href="kayit.html" class="active">kayıt ol</a>
+        </nav>
+    </header>
+
+    <main class="auth-wrapper">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h1>yeni hesap aç</h1>
+                <p>redforums topluluğuna katıl, tartışmalara dahil ol.</p>
+            </div>
+
+            <div id="alertBox" class="alert-box"></div>
+
+            <form id="registerForm" novalidate>
+                <div class="form-group">
+                    <label for="regUsername">kullanıcı adı (nick)</label>
+                    <input type="text" id="regUsername" placeholder="örn: raymond" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="regEmail">e-posta adresi</label>
+                    <input type="email" id="regEmail" placeholder="ornek@mail.com" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="regPassword">şifre</label>
+                    <div class="input-wrapper">
+                        <input type="password" id="regPassword" placeholder="en az 6 karakter" required>
+                        <button type="button" class="toggle-pass" data-target="regPassword">göster</button>
+                    </div>
+                    <div class="strength-bar">
+                        <div id="strengthFill" class="strength-fill"></div>
+                    </div>
+                    <span id="strengthText" class="strength-text">şifre güvenliği: bekleniyor</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="regPasswordConfirm">şifre tekrar</label>
+                    <div class="input-wrapper">
+                        <input type="password" id="regPasswordConfirm" placeholder="şifreni tekrar gir" required>
+                        <button type="button" class="toggle-pass" data-target="regPasswordConfirm">göster</button>
+                    </div>
+                </div>
+
+                <div class="form-options">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="termsCheck" required>
+                        <span><a href="#" class="text-link">forum kurallarını</a> okudum, kabul ediyorum.</span>
+                    </label>
+                </div>
+
+                <button type="submit" class="btn-primary">kaydı tamamla</button>
+            </form>
+
+            <div class="auth-divider">zaten üye misin?</div>
+            <a href="giris.html" class="btn-secondary">giriş yap</a>
+        </div>
+    </main>
+
+    <footer>
+        © 2026 redforums - tarih, bilim, siyaset, yazılım, oyun forum sitesi
+    </footer>
+
+    <script src="auth.js"></script>
+</body>
+</html>
