@@ -898,5 +898,7 @@ app.get("/api/users/:username", (req, res) => {
 });
 
 app.listen(PORT, () => {
-    console.log(`redforums sunucusu çalışıyor: http://localhost:${PORT}/index.html`);
+    app.listen(PORT, "0.0.0.0", () => {
+  console.log(`redforums sunucusu çalışıyor: http://0.0.0.0:${PORT}/index.html`);
+});;
 });
