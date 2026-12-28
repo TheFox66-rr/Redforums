@@ -1,4 +1,5 @@
-const API_URL = "/api";;
+const API_URL = "/api";
+const THEME_KEY = "redforums_theme";
 
 function getToken() {
     return localStorage.getItem("redforums_token");
@@ -51,6 +52,221 @@ async function authFetch(url, options = {}) {
     return response;
 }
 
+// ================= KARANLIK / AYDINLIK MOD =================
+
+function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem(THEME_KEY, theme);
+    const btn = document.getElementById("rfThemeToggle");
+    if (btn) {
+        btn.textContent = theme === "dark" ? "☀️ aydınlık" : "🌙 karanlık";
+    }
+}
+
+function toggleTheme() {
+    const current = document.documentElement.getAttribute("data-theme") || "light";
+    applyTheme(current === "dark" ? "light" : "dark");
+}
+
+function initThemeSystem() {
+    const saved = localStorage.getItem(THEME_KEY) || "light";
+    applyTheme(saved);
+
+    const nav = document.getElementById("headerNav") || document.querySelector(".nav-links");
+    if (!nav || document.getElementById("rfThemeToggle")) return;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "rfThemeToggle";
+    btn.onclick = toggleTheme;
+    btn.textContent = saved === "dark" ? "☀️ aydınlık" : "🌙 karanlık";
+    btn.style.cssText = "background:rgba(255,255,255,0.18); color:white; border:1px solid rgba(255,255,255,0.4); padding:4px 10px; border-radius:14px; font-size:12px; font-weight:700; cursor:pointer; margin-left:10px;";
+    nav.appendChild(btn);
+}
+
+// ================= KURALLAR & KURUMSAL MODALLAR =================
+
+const INFO_PAGES = {
+    rules: {
+        title: "forum kuralları",
+        html: `
+            <h4>1. saygılı iletişim</h4>
+            <p>diğer üyelere hakaret, tehdit, taciz veya ayrımcılık içeren paylaşımlar yasaktır.</p>
+            <h4>2. yasalara uygunluk</h4>
+            <p>zararlı yazılım paylaşımı, dolandırıcılık ve izinsiz veri sızıntısı gibi içerikler kesinlikle yasaktır.</p>
+            <h4>3. spam ve reklam</h4>
+            <p>konu dışı tekrarlayan mesajlar ve izinsiz reklam bağlantıları silinir.</p>
+            <h4>4. kategori düzeni</h4>
+            <p>başlıkları anlaşılır ve doğru kategori altında açmaya özen gösterin.</p>
+        `
+    },
+    about: {
+        title: "hakkında",
+        html: `
+            <p><strong>redforums</strong>, tarih, bilim, siyaset, yazılım ve oyun üzerine bilgi paylaşımı ve tartışma amacıyla kurulmuş bağımsız bir topluluk platformudur.</p>
+        `
+    },
+    help: {
+        title: "yardım & sss",
+        html: `
+            <h4>nasıl hesap oluştururum?</h4>
+            <p>üst menüdeki <strong>kayıt ol</strong> sayfasından kullanıcı adı, e-posta ve güçlü bir şifre ile hesabınızı oluşturabilirsiniz.</p>
+            <h4>şifremi veya profil bilgilerimi nasıl değiştiririm?</h4>
+            <p>giriş yaptıktan sonra profil sayfanıza gidip <strong>biyografiyi düzenle</strong> veya <strong>şifre değiştir</strong> bölümünü kullanabilirsiniz.</p>
+        `
+    },
+    terms: {
+        title: "kullanım şartları",
+        html: `
+            <ul>
+                <li>paylaştığınız içeriklerin sorumluluğu size aittir.</li>
+                <li>hesap güvenliğinizi ve şifrenizi korumak sizin sorumluluğunuzdadır.</li>
+                <li>topluluk kurallarını ihlal eden hesaplar uyarılmaksızın askıya alınabilir.</li>
+            </ul>
+        `
+    },
+    privacy: {
+        title: "gizlilik bildirimi",
+        html: `
+            <p>verilerinize saygı duyuyoruz. redforums yalnızca hesabınızı çalıştırmak için gereken temel bilgileri saklar.</p>
+            <ul>
+                <li>şifreleriniz veritabanında düz metin olarak değil, şifrelenmiş (hash) olarak tutulur.</li>
+                <li>kişisel verileriniz üçüncü taraf reklam şirketlerine satılmaz.</li>
+                <li>oturum ve tema tercihiniz tarayıcınızda (localStorage) saklanır.</li>
+            </ul>
+        `
+    }
+};
+
+function ensureInfoModal() {
+    let backdrop = document.getElementById("rfInfoModal");
+    if (backdrop) return backdrop;
+
+    backdrop = document.createElement("div");
+    backdrop.id = "rfInfoModal";
+    backdrop.style.cssText = "position:fixed; inset:0; background:rgba(0,0,0,0.65); display:none; align-items:center; justify-content:center; padding:20px; z-index:99999;";
+    backdrop.innerHTML = `
+        <div id="rfInfoModalCard" style="background:#fff; color:#222; border-top:4px solid #cc0000; border-radius:10px; max-width:560px; width:100%; max-height:85vh; overflow-y:auto; padding:22px; box-shadow:0 10px 30px rgba(0,0,0,0.3);">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #eee; padding-bottom:10px; margin-bottom:14px;">
+                <h3 id="rfInfoModalTitle" style="color:#cc0000; font-size:18px; margin:0;">bilgi</h3>
+                <button type="button" id="rfInfoModalClose" style="background:#eee; border:none; padding:5px 12px; border-radius:6px; cursor:pointer; font-weight:700;">kapat</button>
+            </div>
+            <div id="rfInfoModalBody" style="font-size:14px; line-height:1.6;"></div>
+        </div>
+    `;
+    document.body.appendChild(backdrop);
+
+    backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) backdrop.style.display = "none";
+    });
+    document.getElementById("rfInfoModalClose").addEventListener("click", () => {
+        backdrop.style.display = "none";
+    });
+    return backdrop;
+}
+
+window.openRedforumsInfo = (key) => {
+    const page = INFO_PAGES[key];
+    if (!page) return;
+    const backdrop = ensureInfoModal();
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    const card = document.getElementById("rfInfoModalCard");
+    card.style.background = isDark ? "#1a1f2b" : "#ffffff";
+    card.style.color = isDark ? "#f1f5f9" : "#222222";
+    document.getElementById("rfInfoModalTitle").textContent = page.title;
+    document.getElementById("rfInfoModalBody").innerHTML = page.html;
+    backdrop.style.display = "flex";
+};
+
+function enhanceFooter() {
+    const footer = document.querySelector("footer");
+    if (!footer || document.getElementById("rfFooterLinks")) return;
+
+    const linksDiv = document.createElement("div");
+    linksDiv.id = "rfFooterLinks";
+    linksDiv.style.cssText = "margin-top:8px; display:flex; flex-wrap:wrap; justify-content:center; gap:14px;";
+    linksDiv.innerHTML = `
+        <button type="button" onclick="openRedforumsInfo('rules')" style="background:none;border:none;color:inherit;cursor:pointer;font-size:12px;text-decoration:underline;">forum kuralları</button>
+        <button type="button" onclick="openRedforumsInfo('about')" style="background:none;border:none;color:inherit;cursor:pointer;font-size:12px;text-decoration:underline;">hakkında</button>
+        <button type="button" onclick="openRedforumsInfo('help')" style="background:none;border:none;color:inherit;cursor:pointer;font-size:12px;text-decoration:underline;">yardım</button>
+        <button type="button" onclick="openRedforumsInfo('terms')" style="background:none;border:none;color:inherit;cursor:pointer;font-size:12px;text-decoration:underline;">kullanım şartları</button>
+        <button type="button" onclick="openRedforumsInfo('privacy')" style="background:none;border:none;color:inherit;cursor:pointer;font-size:12px;text-decoration:underline;">gizlilik bildirimi</button>
+    `;
+    footer.appendChild(linksDiv);
+}
+
+// ================= ŞİFRE GÖSTER / GİZLE & ŞİFRE GÜVENLİĞİ =================
+
+function initPasswordHelpers() {
+    // 1. Şifreyi Gör butonları (giris.html & kayit.html)
+    document.querySelectorAll(".toggle-pass").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const targetId = btn.getAttribute("data-target");
+            const input = document.getElementById(targetId);
+            if (!input) return;
+            const isHidden = input.type === "password";
+            input.type = isHidden ? "text" : "password";
+            btn.textContent = isHidden ? "gizle" : "göster";
+        });
+    });
+
+    // 2. Canlı şifre güvenliği ölçer (kayit.html)
+    const regPassword = document.getElementById("regPassword");
+    const strengthFill = document.getElementById("strengthFill");
+    const strengthText = document.getElementById("strengthText");
+
+    if (regPassword && strengthFill && strengthText) {
+        regPassword.addEventListener("input", () => {
+            const val = regPassword.value;
+            if (!val) {
+                strengthFill.style.width = "0%";
+                strengthText.textContent = "şifre güvenliği: bekleniyor";
+                strengthText.style.color = "#777";
+                return;
+            }
+            let score = 0;
+            if (val.length >= 6) score++;
+            if (val.length >= 10) score++;
+            if (/[a-z]/.test(val) && /[A-Z]/.test(val)) score++;
+            if (/[0-9]/.test(val)) score++;
+            if (/[^A-Za-z0-9]/.test(val)) score++;
+
+            const levels = [
+                { label: "çok zayıf", color: "#dc2626", width: "20%" },
+                { label: "zayıf", color: "#ea580c", width: "40%" },
+                { label: "orta", color: "#d97706", width: "60%" },
+                { label: "güçlü", color: "#16a34a", width: "80%" },
+                { label: "çok güçlü", color: "#059669", width: "100%" }
+            ];
+            const lvl = levels[Math.min(score, levels.length - 1)];
+            strengthFill.style.width = lvl.width;
+            strengthFill.style.backgroundColor = lvl.color;
+            strengthText.textContent = `şifre güvenliği: ${lvl.label}`;
+            strengthText.style.color = lvl.color;
+        });
+    }
+
+    // 3. Forum kuralları linklerini bağla (kayit.html)
+    document.querySelectorAll("a").forEach((a) => {
+        const txt = (a.textContent || "").trim().toLowerCase();
+        if (txt.includes("forum kurallar")) {
+            a.addEventListener("click", (e) => {
+                e.preventDefault();
+                window.openRedforumsInfo("rules");
+            });
+        }
+    });
+
+    // 4. Şifremi unuttum linki bilgilendirmesi
+    const forgotLink = document.getElementById("forgotPassLink");
+    if (forgotLink) {
+        forgotLink.addEventListener("click", (e) => {
+            e.preventDefault();
+            alert("Şifre sıfırlama desteği için lütfen site yöneticisiyle iletişime geçin.");
+        });
+    }
+}
+
 // ================= ÜST MENÜ: ADMIN LİNKİ & BİLDİRİM SİSTEMİ =================
 
 async function initNotificationsWidget() {
@@ -58,7 +274,6 @@ async function initNotificationsWidget() {
     const headerNav = document.getElementById("headerNav");
     if (!user || !headerNav) return;
 
-    // 1. Yönetici (admin) rolü varsa üst menüye otomatik Admin Paneli linki ekle
     if (user.role === "admin" && !document.getElementById("adminNavLink")) {
         const adminLink = document.createElement("a");
         adminLink.id = "adminNavLink";
@@ -68,7 +283,6 @@ async function initNotificationsWidget() {
         headerNav.insertBefore(adminLink, headerNav.firstChild);
     }
 
-    // 2. Bildirim Çanı Bileşeni
     if (document.getElementById("notifBellWrapper")) return;
 
     const wrapper = document.createElement("div");
@@ -169,6 +383,9 @@ async function refreshNotifications() {
 }
 
 window.addEventListener("DOMContentLoaded", () => {
+    initThemeSystem();
+    initPasswordHelpers();
+    enhanceFooter();
     setTimeout(initNotificationsWidget, 50);
 });
 
@@ -181,7 +398,26 @@ if (registerForm) {
         const username = document.getElementById("regUsername").value.trim();
         const email = document.getElementById("regEmail").value.trim();
         const password = document.getElementById("regPassword").value;
-        const alertBox = document.getElementById("authAlert");
+        const passwordConfirm = document.getElementById("regPasswordConfirm")?.value;
+        const termsCheck = document.getElementById("termsCheck");
+        const alertBox = document.getElementById("alertBox") || document.getElementById("authAlert");
+
+        const showErr = (msg) => {
+            if (alertBox) {
+                alertBox.className = "alert-box alert-error";
+                alertBox.textContent = msg;
+                alertBox.style.display = "block";
+            } else {
+                alert(msg);
+            }
+        };
+
+        if (passwordConfirm !== undefined && password !== passwordConfirm) {
+            return showErr("Şifreler birbiriyle eşleşmiyor.");
+        }
+        if (termsCheck && !termsCheck.checked) {
+            return showErr("Devam etmek için forum kurallarını kabul etmelisiniz.");
+        }
 
         try {
             const res = await fetch(`${API_URL}/register`, {
@@ -191,20 +427,12 @@ if (registerForm) {
             });
             const data = await res.json();
 
-            if (!res.ok) {
-                if (alertBox) {
-                    alertBox.textContent = data.error || "Kayıt başarısız.";
-                    alertBox.style.display = "block";
-                } else {
-                    alert(data.error || "Kayıt başarısız.");
-                }
-                return;
-            }
+            if (!res.ok) return showErr(data.error || "Kayıt başarısız.");
 
             saveSession(data.token, data.user);
             window.location.href = "index.html";
         } catch (err) {
-            alert("Sunucuya bağlanılamadı.");
+            showErr("Sunucuya bağlanılamadı.");
         }
     });
 }
@@ -215,7 +443,17 @@ if (loginForm) {
         e.preventDefault();
         const identifier = document.getElementById("loginIdentifier").value.trim();
         const password = document.getElementById("loginPassword").value;
-        const alertBox = document.getElementById("authAlert");
+        const alertBox = document.getElementById("alertBox") || document.getElementById("authAlert");
+
+        const showErr = (msg) => {
+            if (alertBox) {
+                alertBox.className = "alert-box alert-error";
+                alertBox.textContent = msg;
+                alertBox.style.display = "block";
+            } else {
+                alert(msg);
+            }
+        };
 
         try {
             const res = await fetch(`${API_URL}/login`, {
@@ -225,20 +463,12 @@ if (loginForm) {
             });
             const data = await res.json();
 
-            if (!res.ok) {
-                if (alertBox) {
-                    alertBox.textContent = data.error || "Giriş başarısız.";
-                    alertBox.style.display = "block";
-                } else {
-                    alert(data.error || "Giriş başarısız.");
-                }
-                return;
-            }
+            if (!res.ok) return showErr(data.error || "Giriş başarısız.");
 
             saveSession(data.token, data.user);
             window.location.href = "index.html";
         } catch (err) {
-            alert("Sunucuya bağlanılamadı.");
+            showErr("Sunucuya bağlanılamadı.");
         }
     });
 }

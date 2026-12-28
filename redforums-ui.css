@@ -1,0 +1,290 @@
+:root {
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface-2: #edf0f5;
+  --text: #111827;
+  --muted: #6b7280;
+  --border: #d1d5db;
+  --accent: #e11d48;
+  --accent-hover: #be123c;
+  --success: #16a34a;
+  --warning: #d97706;
+  --danger: #dc2626;
+}
+
+[data-theme="dark"] {
+  --bg: #0b0e14;
+  --surface: #131823;
+  --surface-2: #1c2433;
+  --text: #f3f4f6;
+  --muted: #9ca3af;
+  --border: #2a3447;
+  --accent: #f43f5e;
+  --accent-hover: #e11d48;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+/* Üst Menü */
+.rf-navbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.rf-brand {
+  font-weight: 800;
+  font-size: 1.25rem;
+  color: var(--accent);
+  text-decoration: none;
+  letter-spacing: -0.5px;
+}
+
+.rf-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rf-btn {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  padding: 9px 16px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rf-btn:hover {
+  background: var(--accent-hover);
+}
+
+.rf-btn-ghost {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.rf-btn-ghost:hover {
+  background: var(--border);
+}
+
+/* Şifre Kutusu + Göster Butonu */
+.rf-password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.rf-password-wrap input {
+  width: 100%;
+  padding-right: 76px;
+}
+
+.rf-toggle-pw {
+  position: absolute;
+  right: 8px;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+.rf-toggle-pw:hover {
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+/* Şifre Güvenlik Çubuğu */
+.rf-strength-box {
+  margin-top: 6px;
+}
+
+.rf-strength-bar {
+  height: 6px;
+  width: 100%;
+  background: var(--surface-2);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+
+.rf-strength-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  transition: width 0.25s ease, background 0.25s ease;
+}
+
+.rf-strength-text {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* Formlar ve Kartlar */
+.rf-container {
+  width: 100%;
+  max-width: 960px;
+  margin: 32px auto;
+  padding: 0 20px;
+  flex: 1;
+}
+
+.rf-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 24px;
+  margin-bottom: 20px;
+}
+
+.rf-field {
+  margin-bottom: 16px;
+}
+
+.rf-field label {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.rf-input,
+.rf-textarea {
+  width: 100%;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 0.95rem;
+  outline: none;
+}
+
+.rf-input:focus,
+.rf-textarea:focus {
+  border-color: var(--accent);
+}
+
+/* Footer */
+.rf-footer {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 20px 24px;
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.rf-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.rf-footer-links button {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.88rem;
+  padding: 0;
+}
+
+.rf-footer-links button:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+/* Modal */
+.rf-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 9999;
+}
+
+.rf-modal-backdrop.open {
+  display: flex;
+}
+
+.rf-modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  max-width: 620px;
+  width: 100%;
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 24px;
+}
+
+.rf-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+}
+
+.rf-modal-body {
+  line-height: 1.6;
+  font-size: 0.94rem;
+}
+
+.rf-modal-body h4 {
+  margin: 12px 0 6px;
+}
+
+.rf-modal-body ul {
+  padding-left: 20px;
+  margin-bottom: 10px;
+}
+
+.rf-msg {
+  padding: 10px 12px;
+  border-radius: 8px;
+  margin-bottom: 14px;
+  font-size: 0.9rem;
+  display: none;
+}
+.rf-msg.ok { display: block; background: rgba(22, 163, 74, 0.15); color: var(--success); border: 1px solid var(--success); }
+.rf-msg.err { display: block; background: rgba(220, 38, 38, 0.15); color: var(--danger); border: 1px solid var(--danger); }

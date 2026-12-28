@@ -744,3 +744,44 @@ footer {
         font-size: 12px;
     }
 }
+/* ================= KARANLIK MOD ================= */
+html[data-theme="dark"] body {
+    background-color: #0f1218;
+    color: #e5e7eb;
+}
+html[data-theme="dark"] .sidebar-card,
+html[data-theme="dark"] .entry-card,
+html[data-theme="dark"] .entry-item,
+html[data-theme="dark"] .topic-card,
+html[data-theme="dark"] .profile-header-card,
+html[data-theme="dark"] .profile-item-card,
+html[data-theme="dark"] .reply-box,
+html[data-theme="dark"] .auth-card,
+html[data-theme="dark"] .table-card,
+html[data-theme="dark"] .admin-stat-card,
+html[data-theme="dark"] footer {
+    background-color: #181c26;
+    border-color: #2a3140;
+    color: #e5e7eb;
+}
+html[data-theme="dark"] input,
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] select {
+    background-color: #0f1218;
+    border-color: #374151;
+    color: #f3f4f6;
+}
+html[data-theme="dark"] h1,
+html[data-theme="dark"] h2,
+html[data-theme="dark"] h3,
+html[data-theme="dark"] label,
+html[data-theme="dark"] .topic-main-header h1 {
+    color: #f3f4f6;
+}
+html[data-theme="dark"] .bio-box,
+html[data-theme="dark"] .comments-section,
+html[data-theme="dark"] th {
+    background-color: #12161f;
+    border-color: #2a3140;
+    color: #d1d5db;
+}
