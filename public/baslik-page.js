@@ -1,149 +1,4 @@
-<!DOCTYPE html>
-<html lang="tr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>redforums | başlık</title>
-    <link rel="stylesheet" href="style.css">
-    <style>
-        .back-link { display: inline-block; margin-bottom: 12px; color: #666; text-decoration: none; font-size: 13px; font-weight: 600; }
-        .back-link:hover { color: #cc0000; }
-        .topic-main-header { border-bottom: 2px solid #cc0000; padding-bottom: 12px; margin-bottom: 22px; }
-        .topic-header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-        .topic-cat-tag { display: inline-block; background: #fff0f0; color: #cc0000; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 12px; text-decoration: none; }
-        .btn-delete-topic { background: white; color: #cc0000; border: 1px solid #f5c2c2; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
-        .btn-delete-topic:hover { background: #cc0000; color: white; border-color: #cc0000; }
-        .topic-main-header h1 { font-size: 26px; color: #111; }
-        
-        .entry-item { background: white; border: 1px solid #eaeaea; border-radius: 8px; padding: 20px; margin-bottom: 18px; box-shadow: 0 2px 6px rgba(0,0,0,0.03); }
-        .entry-body { font-size: 15px; line-height: 1.65; color: #222; margin-bottom: 14px; white-space: pre-line; }
-        
-        .inline-edit-box { margin-bottom: 14px; }
-        .inline-edit-textarea { width: 100%; padding: 10px; border: 1px solid #cc0000; border-radius: 6px; font-size: 14px; line-height: 1.5; margin-bottom: 8px; outline: none; }
-        .inline-edit-actions { display: flex; gap: 8px; justify-content: flex-end; }
-        .btn-save-sm { background: #cc0000; color: white; border: none; padding: 6px 14px; border-radius: 5px; font-size: 12px; font-weight: bold; cursor: pointer; }
-        .btn-cancel-sm { background: #eee; color: #333; border: none; padding: 6px 12px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer; }
-
-        .entry-footer {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 10px;
-            font-size: 12px;
-            color: #888;
-            border-top: 1px solid #f2f2f2;
-            padding-top: 12px;
-        }
-        .entry-actions { display: flex; align-items: center; gap: 8px; }
-        .action-btn {
-            background: #f8f8f8;
-            border: 1px solid #e2e2e2;
-            color: #444;
-            padding: 5px 12px;
-            border-radius: 15px;
-            font-size: 12px;
-            font-weight: 600;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            transition: all 0.15s;
-        }
-        .action-btn:hover { border-color: #cc0000; color: #cc0000; background: #fff5f5; }
-        .action-btn.liked { background: #cc0000; color: white; border-color: #cc0000; }
-        
-        .owner-controls { display: inline-flex; gap: 8px; margin-left: 8px; }
-        .owner-link { background: none; border: none; color: #666; font-size: 12px; cursor: pointer; text-decoration: underline; padding: 0; }
-        .owner-link:hover { color: #cc0000; }
-        .owner-link.danger:hover { color: #a30000; font-weight: bold; }
-
-        .entry-author { color: #cc0000; font-weight: 700; text-decoration: none; }
-        .entry-author:hover { text-decoration: underline; }
-
-        .comments-section {
-            margin-top: 15px;
-            padding: 15px 12px 12px 16px;
-            border-top: 1px dashed #e5e5e5;
-            border-left: 3px solid #f5c2c2;
-            background-color: #fcfcfc;
-            border-radius: 0 6px 6px 0;
-        }
-        .comment-item { padding: 10px 0; border-bottom: 1px solid #efefef; font-size: 13px; }
-        .comment-item:last-of-type { border-bottom: none; }
-        .comment-text { color: #333; line-height: 1.5; margin-bottom: 4px; white-space: pre-line; }
-        .comment-meta { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #888; }
-        .comment-meta a { color: #cc0000; font-weight: 700; text-decoration: none; }
-        .comment-meta a:hover { text-decoration: underline; }
-        
-        .comment-form-row { display: flex; gap: 8px; margin-top: 10px; }
-        .comment-input { flex: 1; padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; outline: none; }
-        .comment-input:focus { border-color: #cc0000; }
-        .comment-send-btn { background: #cc0000; color: white; border: none; padding: 8px 14px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer; }
-        .comment-send-btn:hover { background: #a30000; }
-        .comment-login-hint { font-size: 12px; color: #777; margin-top: 8px; }
-        .comment-login-hint a { color: #cc0000; font-weight: 600; text-decoration: none; }
-
-        .reply-box { background: white; border: 1px solid #eaeaea; border-top: 3px solid #cc0000; border-radius: 8px; padding: 22px; margin-top: 30px; }
-        .reply-box h3 { color: #cc0000; font-size: 17px; margin-bottom: 12px; }
-        .cat-list { list-style: none; }
-        .cat-list li { border-bottom: 1px solid #f2f2f2; }
-        .cat-list li:last-child { border-bottom: none; }
-        .cat-list a { display: flex; justify-content: space-between; padding: 10px 5px; text-decoration: none; color: #cc0000; font-weight: 600; font-size: 14px; }
-        .cat-list a:hover { background-color: #fff5f5; }
-    </style>
-</head>
-<body>
-
-    <header>
-        <a href="index.html" class="logo">
-            <span class="logo-circle"></span> redforums
-        </a>
-        <div class="nav-links" id="headerNav">
-            <a href="index.html">anasayfa</a>
-            <a href="giris.html">giriş</a>
-            <a href="kayit.html">kayıt ol</a>
-        </div>
-    </header>
-
-    <div class="container">
-        <main>
-            <a href="index.html" id="backToCatLink" class="back-link">← kategoriye dön</a>
-
-            <div class="topic-main-header">
-                <div class="topic-header-top">
-                    <a href="#" id="topicCatBadge" class="topic-cat-tag"># kategori</a>
-                    <button type="button" id="deleteTopicBtn" class="btn-delete-topic" style="display: none;" onclick="deleteWholeTopic()">başlığı sil</button>
-                </div>
-                <h1 id="topicMainTitle">yükleniyor...</h1>
-            </div>
-
-            <div id="entriesContainer"></div>
-            <div class="reply-box" id="replySection"></div>
-        </main>
-
-        <aside>
-            <div class="sidebar-card">
-                <h3>kategoriler</h3>
-                <ul class="cat-list">
-                    <li><a href="kategori.html?kat=tarih"><span># tarih</span> <span>→</span></a></li>
-                    <li><a href="kategori.html?kat=bilim"><span># bilim</span> <span>→</span></a></li>
-                    <li><a href="kategori.html?kat=siyaset"><span># siyaset</span> <span>→</span></a></li>
-                    <li><a href="kategori.html?kat=yazilim"><span># yazılım</span> <span>→</span></a></li>
-                    <li><a href="kategori.html?kat=oyun"><span># oyun</span> <span>→</span></a></li>
-                </ul>
-            </div>
-        </aside>
-    </div>
-
-    <footer>
-        © 2026 redforums - tarih, bilim, siyaset, yazılım, oyun forum sitesi
-    </footer>
-
-    <script src="auth.js"></script>
-    <script src="markdown.js"></script>
-    <script>
-        const urlParams = new URLSearchParams(window.location.search);
+const urlParams = new URLSearchParams(window.location.search);
         const topicId = urlParams.get("id");
         const openCommentBoxes = new Set();
         let currentTopicCategory = "yazilim";
@@ -154,8 +9,8 @@
             if (user && user.username) {
                 headerNav.innerHTML = `
                     <a href="index.html">anasayfa</a>
-                    <a href="profil.html?user=${user.username}" class="user-badge" style="text-decoration:none;">@${user.username}</a>
-                    <button type="button" onclick="logoutUser()">çıkış yap</button>
+                    <a href="profil.html?user=${encodeURIComponent(user.username)}" class="user-badge" style="text-decoration:none;">@${escapeHtml(user.username)}</a>
+                    <button type="button" data-rf-action="logoutUser">çıkış yap</button>
                 `;
             }
         }
@@ -167,10 +22,9 @@
             }
 
             const user = getCurrentUser();
-            const usernameParam = user ? `?username=${encodeURIComponent(user.username)}` : "";
 
             try {
-                const res = await fetch(`${API_URL}/topics/${topicId}${usernameParam}`);
+                const res = await fetch(`${API_URL}/topics/${encodeURIComponent(topicId)}`);
                 const data = await res.json();
 
                 if (!res.ok) {
@@ -233,7 +87,7 @@
                     actionsDiv.appendChild(discussBtn);
 
                     const metaSpan = document.createElement("span");
-                    metaSpan.innerHTML = `#${index + 1} • <a href="profil.html?user=${entry.author_username}" class="entry-author">@${entry.author_username}</a> • ${entry.created_at}`;
+                    metaSpan.innerHTML = `#${index + 1} • <a href="profil.html?user=${encodeURIComponent(entry.author_username)}" class="entry-author">@${escapeHtml(entry.author_username)}</a> • ${escapeHtml(entry.created_at)}`;
 
                     if (user && user.username === entry.author_username) {
                         const ownerSpan = document.createElement("span");
@@ -282,7 +136,7 @@
                             cMeta.className = "comment-meta";
 
                             const leftMeta = document.createElement("span");
-                            leftMeta.innerHTML = `<a href="profil.html?user=${c.author_username}">@${c.author_username}</a> • ${c.created_at}`;
+                            leftMeta.innerHTML = `<a href="profil.html?user=${encodeURIComponent(c.author_username)}">@${escapeHtml(c.author_username)}</a> • ${escapeHtml(c.created_at)}`;
                             cMeta.appendChild(leftMeta);
 
                             if (user && user.username === c.author_username) {
@@ -359,16 +213,16 @@
             bodyEl.innerHTML = `
                 <div class="inline-edit-box">
                     <div class="md-toolbar">
-                        <button type="button" class="md-tool-btn" onclick="applyMarkdownFormat('${taId}', 'bold')">B</button>
-                        <button type="button" class="md-tool-btn" onclick="applyMarkdownFormat('${taId}', 'italic')"><em>I</em></button>
-                        <button type="button" class="md-tool-btn" onclick="applyMarkdownFormat('${taId}', 'inlineCode')">\`kod\`</button>
-                        <button type="button" class="md-tool-btn" onclick="applyMarkdownFormat('${taId}', 'codeBlock')">&lt;/&gt; kod bloğu</button>
-                        <button type="button" class="md-tool-btn" onclick="applyMarkdownFormat('${taId}', 'quote')">“” alıntı</button>
+                        <button type="button" class="md-tool-btn" data-rf-action="applyMarkdownFormat" data-rf-arg0="${taId}" data-rf-arg1="bold">B</button>
+                        <button type="button" class="md-tool-btn" data-rf-action="applyMarkdownFormat" data-rf-arg0="${taId}" data-rf-arg1="italic"><em>I</em></button>
+                        <button type="button" class="md-tool-btn" data-rf-action="applyMarkdownFormat" data-rf-arg0="${taId}" data-rf-arg1="inlineCode">\`kod\`</button>
+                        <button type="button" class="md-tool-btn" data-rf-action="applyMarkdownFormat" data-rf-arg0="${taId}" data-rf-arg1="codeBlock">&lt;/&gt; kod bloğu</button>
+                        <button type="button" class="md-tool-btn" data-rf-action="applyMarkdownFormat" data-rf-arg0="${taId}" data-rf-arg1="quote">“” alıntı</button>
                     </div>
                     <textarea id="${taId}" class="inline-edit-textarea" rows="5"></textarea>
                     <div class="inline-edit-actions">
-                        <button type="button" class="btn-cancel-sm" onclick="loadTopicDetails()">vazgeç</button>
-                        <button type="button" class="btn-save-sm" onclick="saveEditEntry(${entryId})">kaydet</button>
+                        <button type="button" class="btn-cancel-sm" data-rf-action="loadTopicDetails">vazgeç</button>
+                        <button type="button" class="btn-save-sm" data-rf-action="saveEditEntry" data-rf-arg0="${entryId}">kaydet</button>
                     </div>
                 </div>
             `;
@@ -455,8 +309,8 @@
             textEl.innerHTML = `
                 <div class="comment-form-row" style="margin-top:4px; margin-bottom:6px;">
                     <input type="text" id="edit-comment-input-${commentId}" class="comment-input">
-                    <button type="button" class="btn-save-sm" onclick="saveEditComment(${commentId})">kaydet</button>
-                    <button type="button" class="btn-cancel-sm" onclick="loadTopicDetails()">iptal</button>
+                    <button type="button" class="btn-save-sm" data-rf-action="saveEditComment" data-rf-arg0="${commentId}">kaydet</button>
+                    <button type="button" class="btn-cancel-sm" data-rf-action="loadTopicDetails">iptal</button>
                 </div>
             `;
             const inp = document.getElementById(`edit-comment-input-${commentId}`);
@@ -563,18 +417,18 @@
             }
 
             replySection.innerHTML = `
-                <h3>@${user.username} olarak başlığa yeni entry gir</h3>
+                <h3>@${escapeHtml(user.username)} olarak başlığa yeni entry gir</h3>
                 <div class="form-group">
                     <div class="md-toolbar">
-                        <button type="button" class="md-tool-btn" onclick="applyMarkdownFormat('newEntryContent', 'bold')">B</button>
-                        <button type="button" class="md-tool-btn" onclick="applyMarkdownFormat('newEntryContent', 'italic')"><em>I</em></button>
-                        <button type="button" class="md-tool-btn" onclick="applyMarkdownFormat('newEntryContent', 'inlineCode')">\`kod\`</button>
-                        <button type="button" class="md-tool-btn" onclick="applyMarkdownFormat('newEntryContent', 'codeBlock')">&lt;/&gt; kod bloğu</button>
-                        <button type="button" class="md-tool-btn" onclick="applyMarkdownFormat('newEntryContent', 'quote')">“” alıntı</button>
+                        <button type="button" class="md-tool-btn" data-rf-action="applyMarkdownFormat" data-rf-arg0="newEntryContent" data-rf-arg1="bold">B</button>
+                        <button type="button" class="md-tool-btn" data-rf-action="applyMarkdownFormat" data-rf-arg0="newEntryContent" data-rf-arg1="italic"><em>I</em></button>
+                        <button type="button" class="md-tool-btn" data-rf-action="applyMarkdownFormat" data-rf-arg0="newEntryContent" data-rf-arg1="inlineCode">\`kod\`</button>
+                        <button type="button" class="md-tool-btn" data-rf-action="applyMarkdownFormat" data-rf-arg0="newEntryContent" data-rf-arg1="codeBlock">&lt;/&gt; kod bloğu</button>
+                        <button type="button" class="md-tool-btn" data-rf-action="applyMarkdownFormat" data-rf-arg0="newEntryContent" data-rf-arg1="quote">“” alıntı</button>
                     </div>
                     <textarea id="newEntryContent" rows="5" placeholder="bu başlık hakkındaki kendi görüşünü yaz... (kod bloğu için üstteki </> butonunu kullanabilirsin)"></textarea>
                 </div>
-                <button type="button" class="btn-red" style="width:auto; padding:10px 22px;" onclick="submitEntry()">entry'yi yayınla</button>
+                <button type="button" class="btn-red" style="width:auto; padding:10px 22px;" data-rf-action="submitEntry">entry'yi yayınla</button>
             `;
         }
 
@@ -603,6 +457,3 @@
 
         updateHeaderAuth();
         loadTopicDetails();
-    </script>
-</body>
-</html>

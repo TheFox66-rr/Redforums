@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>redforums | profil</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .profile-header-card {
+            background: white;
+            border: 1px solid #eaeaea;
+            border-top: 4px solid #cc0000;
+            border-radius: 8px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        .profile-top-row {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            margin-bottom: 16px;
+        }
+        .profile-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #ff4d4d, #990000);
+            color: white;
+            font-size: 26px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-transform: uppercase;
+            flex-shrink: 0;
+        }
+        .profile-identity h1 { font-size: 24px; color: #111; margin-bottom: 4px; }
+        .profile-joined { font-size: 12px; color: #777; }
+
+        .bio-box {
+            background: #fafafa;
+            border: 1px solid #efefef;
+            border-radius: 6px;
+            padding: 12px 14px;
+            margin-bottom: 18px;
+            font-size: 14px;
+            color: #333;
+            line-height: 1.5;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+        }
+        .bio-empty { color: #888; font-style: italic; }
+        .btn-edit-bio {
+            background: none;
+            border: 1px solid #d1d5db;
+            color: #444;
+            padding: 4px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .btn-edit-bio:hover { border-color: #cc0000; color: #cc0000; }
+        .bio-edit-form { display: none; margin-bottom: 18px; }
+        .bio-edit-form textarea {
+            width: 100%; padding: 10px; border: 1px solid #cc0000;
+            border-radius: 6px; font-size: 13px; margin-bottom: 8px; outline: none;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            border-top: 1px solid #f0f0f0;
+            padding-top: 16px;
+        }
+        .stat-item {
+            background: #fff8f8;
+            border: 1px solid #f5d0d0;
+            border-radius: 6px;
+            padding: 12px 10px;
+            text-align: center;
+        }
+        .stat-value { display: block; font-size: 18px; font-weight: 800; color: #cc0000; margin-bottom: 2px; }
+        .stat-label { font-size: 11px; color: #666; font-weight: 600; }
+
+        .tabs-bar {
+            display: flex;
+            gap: 8px;
+            border-bottom: 2px solid #eaeaea;
+            margin-bottom: 20px;
+        }
+        .tab-btn {
+            background: none;
+            border: none;
+            padding: 10px 16px;
+            font-size: 14px;
+            font-weight: 700;
+            color: #666;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.15s;
+        }
+        .tab-btn:hover { color: #cc0000; }
+        .tab-btn.active { color: #cc0000; border-bottom-color: #cc0000; }
+
+        .profile-item-card {
+            background: white;
+            border: 1px solid #eaeaea;
+            border-radius: 8px;
+            padding: 18px;
+            margin-bottom: 14px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+        }
+        .item-topic-link {
+            font-size: 16px;
+            font-weight: 700;
+            color: #cc0000;
+            text-decoration: none;
+            display: block;
+            margin-bottom: 8px;
+        }
+        .item-topic-link:hover { text-decoration: underline; }
+        .item-cat-pill {
+            display: inline-block;
+            background: #fff0f0;
+            color: #cc0000;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-right: 6px;
+        }
+        .item-body { font-size: 14px; color: #333; line-height: 1.55; margin-bottom: 10px; white-space: pre-line; }
+        .item-meta { display: flex; justify-content: space-between; font-size: 12px; color: #888; border-top: 1px solid #f4f4f4; padding-top: 8px; }
+
+        .rec-item {
+            padding: 12px 0;
+            border-bottom: 1px solid #f2f2f2;
+        }
+        .rec-item:last-child { border-bottom: none; padding-bottom: 0; }
+        .rec-title {
+            display: block;
+            font-size: 14px;
+            font-weight: 700;
+            color: #111;
+            text-decoration: none;
+            margin-bottom: 5px;
+        }
+        .rec-title:hover { color: #cc0000; text-decoration: underline; }
+        .rec-snippet {
+            font-size: 12px;
+            color: #555;
+            margin-bottom: 6px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .rec-reason {
+            display: inline-block;
+            background: #fef2f2;
+            color: #b91c1c;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <a href="index.html" class="logo">
+            <span class="logo-circle"></span> redforums
+        </a>
+        <div class="nav-links" id="headerNav">
+            <a href="index.html">anasayfa</a>
+            <a href="giris.html">giriş</a>
+            <a href="kayit.html">kayıt ol</a>
+        </div>
+    </header>
+
+    <div class="container">
+        <main>
+            <div class="profile-header-card" id="profileHeaderCard">
+                <div class="profile-top-row">
+                    <div class="profile-avatar" id="avatarInitial">?</div>
+                    <div class="profile-identity">
+                        <h1 id="profileUsername">@yükleniyor...</h1>
+                        <div class="profile-joined" id="profileJoined">katılım tarihi: -</div>
+                    </div>
+                </div>
+
+                <div class="bio-box" id="bioDisplayBox">
+                    <span id="bioText" class="bio-empty">henüz biyografi eklenmemiş.</span>
+                    <button type="button" id="editBioBtn" class="btn-edit-bio" style="display: none;" data-rf-action="openBioEditor">biyografiyi düzenle</button>
+                </div>
+
+                <div class="bio-edit-form" id="bioEditForm">
+                    <textarea id="bioInput" rows="3" maxlength="240" placeholder="kendinden, ilgi alanlarından kısaca bahset (maks. 240 karakter)..."></textarea>
+                    <div style="display: flex; gap: 8px; justify-content: flex-end;">
+                        <button type="button" class="btn-edit-bio" data-rf-action="closeBioEditor">vazgeç</button>
+                        <button type="button" class="btn-red" style="width: auto; padding: 6px 14px; margin: 0; font-size: 12px;" data-rf-action="saveBio">kaydet</button>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <span class="stat-value" id="statEntries">0</span>
+                        <span class="stat-label">entry</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value" id="statTopics">0</span>
+                        <span class="stat-label">başlık</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value" id="statLikes">0</span>
+                        <span class="stat-label">alınan beğeni</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value" id="statFavCat">-</span>
+                        <span class="stat-label">favori kategori</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tabs-bar">
+                <button type="button" class="tab-btn active" id="tab-entries" data-rf-action="switchTab" data-rf-arg0="entries">entry'leri</button>
+                <button type="button" class="tab-btn" id="tab-topics" data-rf-action="switchTab" data-rf-arg0="topics">açtığı başlıklar</button>
+                <button type="button" class="tab-btn" id="tab-likes" style="display: none;" data-rf-action="switchTab" data-rf-arg0="likes">beğendikleri</button>
+            </div>
+
+            <div id="tabContentContainer"></div>
+        </main>
+
+        <aside>
+            <div class="sidebar-card">
+                <h3 id="recCardTitle">ilgisini çekebilecek tartışmalar</h3>
+                <p style="font-size: 12px; color: #777; margin-bottom: 14px; line-height: 1.4;">
+                    yazdığı entry'ler ve vakit geçirdiği kategoriler analiz edilerek önerilmiştir.
+                </p>
+                <div id="recommendationsContainer">
+                    <p style="font-size: 13px; color: #888;">analiz ediliyor...</p>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <footer>
+        © 2026 redforums - tarih, bilim, siyaset, yazılım, oyun forum sitesi
+    </footer>
+
+    <script src="session.js"></script>
+    <script src="auth.js"></script>
+    <script src="markdown.js"></script>
+    <script src="profil-page.js"></script>
+</body>
+</html>

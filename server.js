@@ -1,26 +1,16 @@
 const express = require("express");
-const cors = require("cors");
 const sqlite3 = require("sqlite3").verbose();
 const bcrypt = require("bcryptjs");
-const jwt = require("jsonwebtoken");
+const { installSecurity, validateApiInput } = require("./security");
 const path = require("path");
 
 const app = express();
-const PORT = 5000;
-const JWT_SECRET = "REDACTED_REVOKED_JWT_SECRET";
-const FOUNDER_ADMIN = "raymond"; // Kurucu admin kullanıcı adı
-
-app.use(cors());
-app.use(express.json());
-app.use(express.static(path.join(__dirname)));
-
-const db = new sqlite3.Database("./redforums.db", (err) => {
-    if (err) {
-        console.error("Veritabanı bağlantı hatası:", err.message);
-    } else {
-        console.log("SQLite veritabanına (redforums.db) başarıyla bağlanıldı.");
-    }
-});
+const PORT = Number(process.env.PORT || 5000);
+const HOST = process.env.HOST || "127.0.0.1";
+const DB_PATH = process.env.DB_PATH || path.join(__dirname, "redforums.db");
+const db = new sqlite3.Database(DB_PATH);
+const security = installSecurity(app, db);
+app.use("/api", validateApiInput);
 
 // Tabloları Oluştur ve RBAC Sütunlarını Ekle
 db.serialize(() => {
@@ -43,8 +33,6 @@ db.serialize(() => {
     db.run(`ALTER TABLE users ADD COLUMN role TEXT DEFAULT 'user'`, () => {});
     db.run(`ALTER TABLE users ADD COLUMN is_banned INTEGER DEFAULT 0`, () => {});
 
-    // Kurucu hesaba otomatik admin rolü tanımla
-    db.run(`UPDATE users SET role = 'admin' WHERE username = ?`, [FOUNDER_ADMIN]);
 
     db.run(`
         CREATE TABLE IF NOT EXISTS topics (
@@ -117,41 +105,11 @@ function createNotification(recipient, actor, type, topicId, message) {
     );
 }
 
-// ================= JWT & RBAC (ADMIN) MIDDLEWARE KATMANLARI =================
+// ================= OTURUM & RBAC (ADMIN) MIDDLEWARE KATMANLARI =================
 
-function authenticateToken(req, res, next) {
-    const authHeader = req.headers["authorization"];
-    const token = authHeader && authHeader.split(" ")[1];
-
-    if (!token) {
-        return res.status(401).json({ error: "Oturum belirteci (token) eksik. Lütfen giriş yapın." });
-    }
-
-    jwt.verify(token, JWT_SECRET, (err, decodedUser) => {
-        if (err) {
-            return res.status(403).json({ error: "Oturum süresi dolmuş veya geçersiz token. Tekrar giriş yapın." });
-        }
-
-        // Kullanıcının güncel ban ve rol durumunu veritabanından doğrula
-        db.get(`SELECT id, username, role, is_banned FROM users WHERE id = ?`, [decodedUser.id], (dbErr, dbUser) => {
-            if (dbErr || !dbUser) {
-                return res.status(401).json({ error: "Kullanıcı hesabı bulunamadı." });
-            }
-            if (dbUser.is_banned === 1) {
-                return res.status(403).json({ error: "Hesabınız yönetici tarafından askıya alınmıştır." });
-            }
-            req.user = dbUser;
-            next();
-        });
-    });
-}
-
-function requireAdmin(req, res, next) {
-    if (!req.user || req.user.role !== "admin") {
-        return res.status(403).json({ error: "Bu işlem için yönetici (admin) yetkisi gereklidir." });
-    }
-    next();
-}
+// Authoritative identity and role come from the current database record.
+const authenticateToken = security.requireSession;
+const requireAdmin = security.requireAdmin;
 
 // ================= AUTH API'LERİ =================
 
@@ -162,11 +120,11 @@ app.post("/api/register", async (req, res) => {
     }
 
     try {
-        const salt = await bcrypt.genSalt(10);
+        const salt = await bcrypt.genSalt(12);
         const passwordHash = await bcrypt.hash(password, salt);
         const cleanUsername = username.toLowerCase();
         const cleanEmail = email.toLowerCase();
-        const assignedRole = cleanUsername === FOUNDER_ADMIN ? "admin" : "user";
+        const assignedRole = "user";
 
         const sql = `INSERT INTO users (username, email, password_hash, role, is_banned) VALUES (?, ?, ?, ?, 0)`;
         db.run(sql, [cleanUsername, cleanEmail, passwordHash, assignedRole], function (err) {
@@ -177,13 +135,9 @@ app.post("/api/register", async (req, res) => {
                 return res.status(500).json({ error: "Veritabanı kayıt hatası oluştu." });
             }
 
-            const token = jwt.sign({ id: this.lastID, username: cleanUsername, role: assignedRole }, JWT_SECRET, { expiresIn: "7d" });
-
-            res.status(201).json({
-                message: "Kayıt başarılı!",
-                token,
-                user: { id: this.lastID, username: cleanUsername, email: cleanEmail, role: assignedRole }
-            });
+            security.startSession(req, res, {
+                id: this.lastID, username: cleanUsername, email: cleanEmail, role: assignedRole
+            }, 201, "Kayıt başarılı!").catch(nextError => security.serverError(res, nextError));
         });
     } catch (error) {
         res.status(500).json({ error: "Sunucu hatası oluştu." });
@@ -201,6 +155,7 @@ app.post("/api/login", (req, res) => {
         if (err) return res.status(500).json({ error: "Veritabanı sorgu hatası." });
         if (!user) return res.status(401).json({ error: "Kullanıcı adı/e-posta veya şifre hatalı." });
 
+        try {
         const isMatch = await bcrypt.compare(password, user.password_hash);
         if (!isMatch) return res.status(401).json({ error: "Kullanıcı adı/e-posta veya şifre hatalı." });
 
@@ -208,18 +163,14 @@ app.post("/api/login", (req, res) => {
             return res.status(403).json({ error: "Hesabınız yönetici tarafından banlanmıştır." });
         }
 
-        const role = user.role || (user.username === FOUNDER_ADMIN ? "admin" : "user");
-        const token = jwt.sign({ id: user.id, username: user.username, role }, JWT_SECRET, { expiresIn: "7d" });
-
-        res.json({
-            message: "Giriş başarılı!",
-            token,
-            user: { id: user.id, username: user.username, email: user.email, role }
-        });
+        await security.startSession(req, res, {
+            id: user.id, username: user.username, email: user.email, role: user.role
+        }, 200, "Giriş başarılı!");
+        } catch (error) { security.serverError(res, error); }
     });
 });
 
-// ================= ADMIN PANELİ API'LERİ (JWT + Admin Yetkisi) =================
+// ================= ADMIN PANELİ API'LERİ (Oturum + Admin Yetkisi) =================
 
 // 1. Genel Dashboard Verileri (İstatistikler, Üyeler, Son Başlıklar, Son Entry'ler)
 app.get("/api/admin/dashboard", authenticateToken, requireAdmin, (req, res) => {
@@ -281,17 +232,20 @@ app.put("/api/admin/users/:id/ban", authenticateToken, requireAdmin, (req, res) 
 
     db.get(`SELECT id, username, role, is_banned FROM users WHERE id = ?`, [targetId], (err, target) => {
         if (err || !target) return res.status(404).json({ error: "Kullanıcı bulunamadı." });
-        if (target.username === FOUNDER_ADMIN || target.id === req.user.id) {
-            return res.status(400).json({ error: "Kurucu admin veya kendi hesabınız banlanamaz." });
+        if (target.id === req.user.id) {
+            return res.status(400).json({ error: "Kendi hesabınızı banlayamazsınız." });
         }
 
         const nextState = target.is_banned === 1 ? 0 : 1;
-        db.run(`UPDATE users SET is_banned = ? WHERE id = ?`, [nextState, targetId], (updErr) => {
+        db.run(`UPDATE users SET is_banned = ? WHERE id = ?`, [nextState, targetId], async (updErr) => {
             if (updErr) return res.status(500).json({ error: "İşlem başarısız." });
+            try {
+            if (nextState === 1) await security.revokeSessions(targetId);
             res.json({
                 message: nextState === 1 ? `@${target.username} banlandı.` : `@${target.username} banı kaldırıldı.`,
                 is_banned: nextState
             });
+            } catch (error) { security.serverError(res, error); }
         });
     });
 });
@@ -302,8 +256,8 @@ app.put("/api/admin/users/:id/role", authenticateToken, requireAdmin, (req, res)
 
     db.get(`SELECT id, username, role FROM users WHERE id = ?`, [targetId], (err, target) => {
         if (err || !target) return res.status(404).json({ error: "Kullanıcı bulunamadı." });
-        if (target.username === FOUNDER_ADMIN) {
-            return res.status(400).json({ error: "Kurucu admin yetkisi değiştirilemez." });
+        if (target.id === req.user.id) {
+            return res.status(400).json({ error: "Kendi yönetici yetkinizi bu işlemle kaldıramazsınız." });
         }
 
         const nextRole = target.role === "admin" ? "user" : "admin";
@@ -446,7 +400,7 @@ app.post("/api/topics", authenticateToken, (req, res) => {
 
 app.get("/api/topics/:id", (req, res) => {
     const topicId = req.params.id;
-    const currentUser = (req.query.username || "").toLowerCase();
+    const currentUser = req.user ? req.user.username : "";
 
     db.get(`SELECT * FROM topics WHERE id = ?`, [topicId], (err, topic) => {
         if (err) return res.status(500).json({ error: "Veritabanı hatası." });
@@ -746,8 +700,7 @@ app.put("/api/users/:username/bio", authenticateToken, (req, res) => {
 
 app.get("/api/users/:username", (req, res) => {
     const targetUser = req.params.username.toLowerCase();
-    const viewer = (req.query.viewer || "").toLowerCase();
-    const isOwner = viewer === targetUser;
+    const isOwner = Boolean(req.user && req.user.username === targetUser);
 
     db.get(`SELECT id, username, bio, role, created_at FROM users WHERE username = ?`, [targetUser], (err, user) => {
         if (err) return res.status(500).json({ error: "Veritabanı hatası." });
@@ -799,7 +752,7 @@ app.get("/api/users/:username", (req, res) => {
                     db.all(commentCatsSql, [targetUser], (cErr, userComments) => {
                         const totalLikesReceived = userEntries.reduce((sum, item) => sum + (item.like_count || 0), 0);
 
-                        const catScores = {};
+                        const catScores = Object.create(null);
                         const addCatScore = (cat, pts) => {
                             if (!cat) return;
                             catScores[cat] = (catScores[cat] || 0) + pts;
@@ -814,7 +767,7 @@ app.get("/api/users/:username", (req, res) => {
                         const favoriteCategory = sortedCats.length > 0 ? sortedCats[0][0] : null;
 
                         const stopWords = new Set(["ve", "ile", "bir", "bu", "şu", "o", "ama", "fakat", "lakin", "için", "gibi", "daha", "en", "çok", "az", "var", "yok", "mi", "mı", "mu", "mü", "da", "de", "ki", "ne", "nasıl", "neden", "bence", "olan", "olarak", "kadar"]);
-                        const keywordFreq = {};
+                        const keywordFreq = Object.create(null);
                         const corpusText = [
                             ...userEntries.map(e => e.content + " " + e.topic_title),
                             ...likedEntries.map(l => l.content + " " + l.topic_title),
@@ -887,7 +840,7 @@ app.get("/api/users/:username", (req, res) => {
                                 entries: userEntries,
                                 topics: userTopics,
                                 likedEntries: isOwner ? likedEntries : [],
-                                recommendations: candidates
+                                recommendations: isOwner ? candidates : []
                             });
                         });
                     });
@@ -897,8 +850,19 @@ app.get("/api/users/:username", (req, res) => {
     });
 });
 
-app.listen(PORT, () => {
-    app.listen(PORT, "0.0.0.0", () => {
-  console.log(`redforums sunucusu çalışıyor: http://0.0.0.0:${PORT}/index.html`);
-});;
-});
+app.use((req, res) => res.status(404).json({ error: "Kaynak bulunamadı." }));
+app.use(security.errorHandler);
+
+const ready = security.initialize();
+if (require.main === module) {
+    ready.then(() => {
+        app.listen(PORT, HOST, () => {
+            console.log(`RedForums: http://${HOST}:${PORT}/index.html`);
+        });
+    }).catch(error => {
+        console.error("Sunucu başlatılamadı:", error.message);
+        db.close();
+        process.exitCode = 1;
+    });
+}
+module.exports = { app, db, ready };

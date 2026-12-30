@@ -1,55 +1,74 @@
 const API_URL = "/api";
 const THEME_KEY = "redforums_theme";
 
-function getToken() {
-    return localStorage.getItem("redforums_token");
-}
+let sessionData = window.RED_FORUMS_SESSION || { user: null, csrfToken: null };
+delete window.RED_FORUMS_SESSION;
+// Discard credentials left by the previous version.
+localStorage.removeItem("redforums_token");
+localStorage.removeItem("redforums_current_user");
 
 function getCurrentUser() {
+    return sessionData.user;
+}
+
+function saveSession(data) {
+    sessionData = { user: data.user, csrfToken: data.csrfToken };
+}
+
+async function logoutUser() {
     try {
-        const token = getToken();
-        const user = JSON.parse(localStorage.getItem("redforums_current_user"));
-        if (!token || !user) return null;
-        return user;
-    } catch (e) {
-        return null;
+        const response = await authFetch(`${API_URL}/logout`, { method: "POST" });
+        if (!response.ok && response.status !== 401) throw new Error("Çıkış yapılamadı.");
+        sessionData = { user: null, csrfToken: null };
+        window.location.href = "index.html";
+    } catch (error) {
+        alert("Çıkış yapılamadı. Bağlantınızı kontrol edip tekrar deneyin.");
     }
-}
-
-function saveSession(token, user) {
-    localStorage.setItem("redforums_token", token);
-    localStorage.setItem("redforums_current_user", JSON.stringify(user));
-}
-
-function logoutUser() {
-    localStorage.removeItem("redforums_token");
-    localStorage.removeItem("redforums_current_user");
-    window.location.href = "index.html";
 }
 
 async function authFetch(url, options = {}) {
-    const token = getToken();
-    const headers = {
-        "Content-Type": "application/json",
-        ...(options.headers || {})
-    };
-
-    if (token) {
-        headers["Authorization"] = `Bearer ${token}`;
+    const target = new URL(url, window.location.href);
+    if (target.origin !== window.location.origin) throw new Error("Geçersiz API adresi.");
+    const method = (options.method || "GET").toUpperCase();
+    const headers = new Headers(options.headers || {});
+    if (!["GET", "HEAD"].includes(method)) {
+        headers.set("Content-Type", "application/json");
+        if (sessionData.csrfToken) headers.set("X-CSRF-Token", sessionData.csrfToken);
     }
-
-    const response = await fetch(url, { ...options, headers });
-
-    if (response.status === 401 || response.status === 403) {
-        const cloned = response.clone();
-        const errData = await cloned.json().catch(() => ({}));
-        if (errData.error && (errData.error.toLowerCase().includes("token") || errData.error.toLowerCase().includes("askıya"))) {
-            alert(errData.error);
-            logoutUser();
-        }
+    const response = await fetch(target, { ...options, method, headers, credentials: "same-origin" });
+    if (response.status === 401) {
+        sessionData = { user: null, csrfToken: null };
+        window.location.href = "giris.html";
     }
-
     return response;
+}
+
+// Only named application actions are dispatched. No eval or inline JS handlers.
+document.addEventListener("click", event => {
+    const button = event.target.closest("[data-rf-action]");
+    if (!button) return;
+    const name = button.dataset.rfAction;
+    const arg0 = button.dataset.rfArg0;
+    const arg1 = button.dataset.rfArg1;
+    const simple = new Set(["logoutUser", "deleteWholeTopic", "loadTopicDetails",
+        "submitEntry", "handleNewTopicClick", "closeAuthWarning", "closeTopicForm",
+        "addTopic", "openBioEditor", "closeBioEditor", "saveBio"]);
+    const numeric = new Set(["toggleUserRole", "toggleUserBan", "adminDeleteTopic",
+        "adminDeleteEntry", "saveEditEntry", "saveEditComment"]);
+    if (simple.has(name) && typeof window[name] === "function") window[name]();
+    else if (numeric.has(name) && /^[1-9][0-9]*$/.test(arg0 || "") && Number.isSafeInteger(Number(arg0))) window[name](Number(arg0));
+    else if (name === "switchAdminTab" && ["users", "topics", "entries"].includes(arg0)) window.switchAdminTab(arg0);
+    else if (name === "switchTab" && ["entries", "topics", "likes"].includes(arg0)) window.switchTab(arg0);
+    else if (name === "openRedforumsInfo" && ["rules", "about", "help", "terms", "privacy"].includes(arg0)) window.openRedforumsInfo(arg0);
+    else if (name === "applyMarkdownFormat") window.applyMarkdownFormat(arg0, arg1);
+    else if (name === "copyCodeBlock") window.copyCodeBlock(button);
+});
+
+// Used whenever untrusted text is inserted into an HTML template.
+function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
 }
 
 // ================= KARANLIK / AYDINLIK MOD =================
@@ -132,7 +151,7 @@ const INFO_PAGES = {
             <ul>
                 <li>şifreleriniz veritabanında düz metin olarak değil, şifrelenmiş (hash) olarak tutulur.</li>
                 <li>kişisel verileriniz üçüncü taraf reklam şirketlerine satılmaz.</li>
-                <li>oturum ve tema tercihiniz tarayıcınızda (localStorage) saklanır.</li>
+                <li>oturumunuz HttpOnly çerezle yönetilir; yalnızca tema tercihiniz localStorage üzerinde saklanır.</li>
             </ul>
         `
     }
@@ -186,11 +205,11 @@ function enhanceFooter() {
     linksDiv.id = "rfFooterLinks";
     linksDiv.style.cssText = "margin-top:8px; display:flex; flex-wrap:wrap; justify-content:center; gap:14px;";
     linksDiv.innerHTML = `
-        <button type="button" onclick="openRedforumsInfo('rules')" style="background:none;border:none;color:inherit;cursor:pointer;font-size:12px;text-decoration:underline;">forum kuralları</button>
-        <button type="button" onclick="openRedforumsInfo('about')" style="background:none;border:none;color:inherit;cursor:pointer;font-size:12px;text-decoration:underline;">hakkında</button>
-        <button type="button" onclick="openRedforumsInfo('help')" style="background:none;border:none;color:inherit;cursor:pointer;font-size:12px;text-decoration:underline;">yardım</button>
-        <button type="button" onclick="openRedforumsInfo('terms')" style="background:none;border:none;color:inherit;cursor:pointer;font-size:12px;text-decoration:underline;">kullanım şartları</button>
-        <button type="button" onclick="openRedforumsInfo('privacy')" style="background:none;border:none;color:inherit;cursor:pointer;font-size:12px;text-decoration:underline;">gizlilik bildirimi</button>
+        <button type="button" data-rf-action="openRedforumsInfo" data-rf-arg0="rules" style="background:none;border:none;color:inherit;cursor:pointer;font-size:12px;text-decoration:underline;">forum kuralları</button>
+        <button type="button" data-rf-action="openRedforumsInfo" data-rf-arg0="about" style="background:none;border:none;color:inherit;cursor:pointer;font-size:12px;text-decoration:underline;">hakkında</button>
+        <button type="button" data-rf-action="openRedforumsInfo" data-rf-arg0="help" style="background:none;border:none;color:inherit;cursor:pointer;font-size:12px;text-decoration:underline;">yardım</button>
+        <button type="button" data-rf-action="openRedforumsInfo" data-rf-arg0="terms" style="background:none;border:none;color:inherit;cursor:pointer;font-size:12px;text-decoration:underline;">kullanım şartları</button>
+        <button type="button" data-rf-action="openRedforumsInfo" data-rf-arg0="privacy" style="background:none;border:none;color:inherit;cursor:pointer;font-size:12px;text-decoration:underline;">gizlilik bildirimi</button>
     `;
     footer.appendChild(linksDiv);
 }
@@ -225,8 +244,8 @@ function initPasswordHelpers() {
                 return;
             }
             let score = 0;
-            if (val.length >= 6) score++;
-            if (val.length >= 10) score++;
+            if (val.length >= 12) score++;
+            if (val.length >= 16) score++;
             if (/[a-z]/.test(val) && /[A-Z]/.test(val)) score++;
             if (/[0-9]/.test(val)) score++;
             if (/[^A-Za-z0-9]/.test(val)) score++;
@@ -429,7 +448,7 @@ if (registerForm) {
 
             if (!res.ok) return showErr(data.error || "Kayıt başarısız.");
 
-            saveSession(data.token, data.user);
+            saveSession(data);
             window.location.href = "index.html";
         } catch (err) {
             showErr("Sunucuya bağlanılamadı.");
@@ -465,7 +484,7 @@ if (loginForm) {
 
             if (!res.ok) return showErr(data.error || "Giriş başarısız.");
 
-            saveSession(data.token, data.user);
+            saveSession(data);
             window.location.href = "index.html";
         } catch (err) {
             showErr("Sunucuya bağlanılamadı.");
