@@ -4,6 +4,7 @@ const bcrypt = require("bcryptjs");
 const { installSecurity, validateApiInput } = require("./security");
 const path = require("path");
 const { BackupService } = require("./backups");
+const { createAccountSecurity } = require("./account-security");
 
 const app = express();
 const PORT = Number(process.env.PORT || 5000);
@@ -112,6 +113,7 @@ function createNotification(recipient, actor, type, topicId, message) {
 // Authoritative identity and role come from the current database record.
 const authenticateToken = security.requireSession;
 const requireAdmin = security.requireAdmin;
+const accounts = createAccountSecurity(app, db, security);
 
 app.get("/api/admin/backups", authenticateToken, requireAdmin, async (req, res, next) => {
     try { res.json(await backups.status()); }
@@ -144,7 +146,8 @@ app.post("/api/register", async (req, res) => {
 
             security.startSession(req, res, {
                 id: this.lastID, username: cleanUsername, email: cleanEmail, role: assignedRole
-            }, 201, "Kayıt başarılı!", passwordHash).catch(nextError => security.serverError(res, nextError));
+            }, 201, "Kayıt başarılı!", passwordHash).then(() => accounts.afterRegistration(this.lastID))
+                .catch(nextError => security.serverError(res, nextError));
         });
     } catch (error) {
         res.status(500).json({ error: "Sunucu hatası oluştu." });
@@ -170,28 +173,29 @@ app.post("/api/login", (req, res) => {
             return res.status(403).json({ error: "Hesabınız yönetici tarafından banlanmıştır." });
         }
 
-        await security.startSession(req, res, {
-            id: user.id, username: user.username, email: user.email, role: user.role
-        }, 200, "Giriş başarılı!", user.password_hash);
+        await accounts.login(req, res, user);
         } catch (error) { security.serverError(res, error); }
     });
 });
 
 app.put("/api/account/password", authenticateToken, async (req, res) => {
     const { currentPassword, newPassword } = req.body;
-    db.get("SELECT password_hash FROM users WHERE id = ?", [req.user.id], async (error, account) => {
+    db.get("SELECT password_hash, auth_version FROM users WHERE id = ?", [req.user.id], async (error, account) => {
         if (error) return security.serverError(res, error);
         if (!account) return res.status(401).json({ error: "Hesap bulunamadı." });
         try {
             if (!await bcrypt.compare(currentPassword, account.password_hash)) {
                 return res.status(400).json({ error: "Mevcut parola hatalı." });
             }
+            if (!await accounts.assertSecondFactor(req.user.id, req.body.code, account.auth_version)) {
+                return res.status(400).json({ error: "İkinci doğrulama kodu gerekli veya geçersiz.", code: "MFA_REQUIRED" });
+            }
             if (await bcrypt.compare(newPassword, account.password_hash)) {
                 return res.status(400).json({ error: "Yeni parola mevcut parolanızdan farklı olmalı." });
             }
             const nextHash = await bcrypt.hash(newPassword, 12);
             db.run(`UPDATE users SET password_hash = ?, must_change_password = 0
-                WHERE id = ? AND password_hash = ?`, [nextHash, req.user.id, account.password_hash], function (updateError) {
+                WHERE id = ? AND password_hash = ? AND auth_version = ?`, [nextHash, req.user.id, account.password_hash, account.auth_version], function (updateError) {
                 if (updateError) return security.serverError(res, updateError);
                 if (this.changes !== 1) return res.status(409).json({ error: "Parola başka bir işlemde değişti. Tekrar giriş yapın." });
                 // The database trigger already revoked every session atomically.
@@ -885,7 +889,7 @@ app.get("/api/users/:username", (req, res) => {
 app.use((req, res) => res.status(404).json({ error: "Kaynak bulunamadı." }));
 app.use(security.errorHandler);
 
-const ready = security.initialize();
+const ready = security.initialize().then(() => accounts.initialize());
 if (require.main === module) {
     ready.then(async () => {
         await backups.start();
@@ -903,4 +907,4 @@ if (require.main === module) {
         process.exitCode = 1;
     });
 }
-module.exports = { app, db, ready, backups };
+module.exports = { app, db, ready, backups, accounts };

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>redforums | hesap güvenliği</title>
+    <script src="theme-init.js"></script>
+    <link rel="stylesheet" href="auth.css">
+    <link rel="stylesheet" href="theme.css">
+</head>
+<body data-account-page="security">
+    <header><a href="index.html" class="logo"><span class="logo-circle"></span> redforums</a>
+        <nav class="nav-links" id="headerNav"><a href="index.html">anasayfa</a><a href="giris.html">giriş</a><a href="hesap.html">hesap güvenliği</a></nav></header>
+    <main class="security-layout">
+<section class="security-card" id="verifyCard" hidden><h1>E-posta adresini doğrula</h1><p>İşlemi tamamlamak için aşağıdaki düğmeye bas. Bağlantı yalnızca bir kez kullanılabilir.</p>
+<button class="btn-primary" id="verifyEmailButton" type="button">Adresi doğrula</button><p class="result" id="verifyResult" role="status" aria-live="polite"></p><p><a href="giris.html">Giriş yap</a></p></section>
+<section class="security-card"><h1>Hesap güvenliği</h1><p class="result" id="securityResult" role="status" aria-live="polite">Yükleniyor…</p><p id="securityLogin" hidden><a href="giris.html">Devam etmek için giriş yap</a></p>
+<p><a href="profil.html">Profilime dön</a></p></section>
+<div id="securityActions" hidden>
+<section class="security-card"><h2>E-posta adresi</h2><p id="accountEmail"></p><p id="emailStatus"></p><button type="button" class="btn-primary" id="sendVerification">Doğrulama bağlantısı gönder</button>
+<p class="result" id="emailResult" role="status" aria-live="polite"></p>
+<details class="account-details"><summary>E-posta adresini değiştir</summary><form id="changeEmailForm">
+<label for="newEmail">Yeni e-posta adresi</label><input id="newEmail" type="email" autocomplete="email" maxlength="254" required>
+<label for="emailPassword">Mevcut parola</label><input id="emailPassword" type="password" autocomplete="current-password" required>
+<label for="emailFactor">İki aşamalı doğrulama kodu (etkinse)</label><input id="emailFactor" type="text" autocomplete="one-time-code" maxlength="80">
+<button type="submit" class="btn-primary">Yeni adresi doğrula</button><p class="result" id="changeEmailResult" role="status" aria-live="polite"></p></form></details></section>
+<section class="security-card"><h2>İki aşamalı doğrulama</h2><p id="mfaStatus"></p>
+<div id="mfaSetupArea"><form id="mfaSetupForm"><label for="setupPassword">Mevcut parola</label><input id="setupPassword" type="password" autocomplete="current-password" required>
+<button type="submit" class="btn-primary">Kurulumu başlat</button><p class="result" id="setupResult" role="status" aria-live="polite"></p></form>
+<div id="mfaSecretArea" hidden><p>QR kodunu doğrulama uygulamana okut veya kurulum anahtarını elle ekle. Bu anahtarı paylaşma.</p><img id="totpQr" class="security-qr" alt="Doğrulama uygulaması için kurulum QR kodu">
+<p class="secret-value" id="totpSecret"></p><form id="mfaConfirmForm"><label for="confirmFactor">Uygulamadaki 6 haneli kod</label><input id="confirmFactor" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+<button type="submit" class="btn-primary">İki aşamalı doğrulamayı etkinleştir</button><p class="result" id="confirmResult" role="status" aria-live="polite"></p></form></div></div>
+<div id="mfaManageArea" hidden><p id="recoveryCount"></p><form id="mfaManageForm"><label for="managePassword">Mevcut parola</label><input id="managePassword" type="password" autocomplete="current-password" required>
+<label for="manageFactor">Yeni uygulama kodu veya kurtarma kodu</label><input id="manageFactor" type="text" autocomplete="one-time-code" maxlength="80" required>
+<button type="submit" name="action" value="recovery" class="btn-primary">Kurtarma kodlarını yenile</button><button type="submit" name="action" value="disable" class="btn-secondary">İki aşamalı doğrulamayı kapat</button>
+<p class="result" id="manageResult" role="status" aria-live="polite"></p></form></div></section></div>
+<section id="recoveryCard" class="security-card" hidden><h2>Kurtarma kodlarını sakla</h2><p>Her kod yalnızca bir kez kullanılabilir. Bu kodlar tekrar gösterilmeyecek. Kaybettiğinde doğrulama uygulamana erişimin de yoksa hesabına giriş yapamayabilirsin.</p>
+<ul id="recoveryCodes" class="recovery-list"></ul><button type="button" class="btn-primary" id="downloadRecovery">Kodları indir</button><p><a href="giris.html">Kodları kaydettim, yeniden giriş yap</a></p></section></main>
+    <footer>© 2026 redforums</footer>
+    <script src="session.js"></script><script src="auth.js"></script><script src="account.js"></script>
+</body></html>

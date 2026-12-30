@@ -13,6 +13,7 @@ const randomToken = () => crypto.randomBytes(32).toString("hex");
 const safeToken = value => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
 
 function installSecurity(app, db) {
+    let requiresVerifiedEmail = () => false;
     const production = process.env.NODE_ENV === "production";
     let publicOrigin = null;
     if (process.env.PUBLIC_ORIGIN) {
@@ -114,7 +115,8 @@ function installSecurity(app, db) {
             const token = readCookie(req);
             if (!token) return next();
             const session = await get(`
-                SELECT s.token_hash, s.csrf_token, u.id, u.username, u.email, u.role, u.is_banned, u.must_change_password
+                SELECT s.token_hash, s.csrf_token, u.id, u.username, u.email, u.role, u.is_banned, u.must_change_password,
+                    u.email_verified_at, u.mfa_enabled
                 FROM sessions s JOIN users u ON u.id = s.user_id
                 WHERE s.token_hash = ? AND s.expires_at > ?`, [hash(token), Date.now()]);
             if (!session || session.is_banned) {
@@ -122,7 +124,9 @@ function installSecurity(app, db) {
                 return next();
             }
             req.user = { id: session.id, username: session.username, email: session.email, role: session.role,
-                must_change_password: session.must_change_password === 1 };
+                must_change_password: session.must_change_password === 1,
+                mfa_enabled: session.mfa_enabled === 1, email_verified: Boolean(session.email_verified_at),
+                email_verification_required: requiresVerifiedEmail() && !session.email_verified_at };
             req.session = { tokenHash: session.token_hash, csrfToken: session.csrf_token };
             next();
         } catch (error) { next(error); }
@@ -137,8 +141,11 @@ function installSecurity(app, db) {
                 return res.status(403).json({ error: "İstek doğrulaması başarısız. Sayfayı yenileyin." });
             }
         }
-        if (req.user.must_change_password && !["/api/account/password", "/api/logout"].includes(req.path)) {
+        if (req.user.must_change_password && !["/api/account/password", "/api/logout", "/api/account/security"].includes(req.path)) {
             return res.status(403).json({ code: "PASSWORD_CHANGE_REQUIRED", error: "Devam etmeden önce profilinizden parolanızı yenileyin." });
+        }
+        if (req.user.email_verification_required && !["/api/account/security", "/api/account/email/send", "/api/account/email/change", "/api/account/password", "/api/logout"].includes(req.path)) {
+            return res.status(403).json({ code: "EMAIL_VERIFICATION_REQUIRED", error: "Devam etmeden önce e-posta adresini doğrula." });
         }
         next();
     }
@@ -147,9 +154,11 @@ function installSecurity(app, db) {
         next();
     }
 
-    async function startSession(req, res, user, status, message, expectedPasswordHash) {
-        const account = await get("SELECT id, username, email, role, is_banned, must_change_password FROM users WHERE id = ? AND password_hash = ?", [user.id, expectedPasswordHash]);
+    async function startSession(req, res, user, status, message, expectedPasswordHash, { mfaValidated = false, expectedAuthVersion } = {}) {
+        const account = await get("SELECT id, username, email, role, is_banned, must_change_password, mfa_enabled, email_verified_at, auth_version FROM users WHERE id = ? AND password_hash = ?", [user.id, expectedPasswordHash]);
         if (!account || account.is_banned) return res.status(401).json({ error: "Giriş bilgileri değişti. Tekrar giriş yapın." });
+        if (expectedAuthVersion !== undefined && account.auth_version !== expectedAuthVersion) return res.status(401).json({ error: "Hesap güvenliği değişti. Yeniden giriş yapın." });
+        if (account.mfa_enabled && !mfaValidated) return res.status(401).json({ error: "İkinci doğrulama gerekli." });
         const token = randomToken();
         const csrfToken = randomToken();
         const now = Date.now();
@@ -159,14 +168,16 @@ function installSecurity(app, db) {
         // The credential check and session insert share one SQL statement so a
         // concurrent password change cannot authenticate the previous password.
         const inserted = await run(`INSERT INTO sessions(token_hash, user_id, csrf_token, expires_at, created_at)
-            SELECT ?, id, ?, ?, ? FROM users WHERE id = ? AND password_hash = ? AND is_banned = 0`,
-            [hash(token), csrfToken, now + SESSION_AGE, now, user.id, expectedPasswordHash]);
+            SELECT ?, id, ?, ?, ? FROM users WHERE id = ? AND password_hash = ? AND is_banned = 0 AND mfa_enabled = ? AND auth_version = ?`,
+            [hash(token), csrfToken, now + SESSION_AGE, now, user.id, expectedPasswordHash, account.mfa_enabled, account.auth_version]);
         if (inserted.changes !== 1) return res.status(401).json({ error: "Giriş bilgileri değişti. Tekrar giriş yapın." });
         await run(`DELETE FROM sessions WHERE user_id = ? AND token_hash NOT IN
             (SELECT token_hash FROM sessions WHERE user_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 10)`, [user.id, user.id]);
         res.cookie(cookieName, token, { ...cookieOptions, maxAge: SESSION_AGE });
         res.status(status).json({ message, user: { id: account.id, username: account.username, email: account.email,
-            role: account.role, must_change_password: account.must_change_password === 1 }, csrfToken });
+            role: account.role, must_change_password: account.must_change_password === 1,
+            mfa_enabled: account.mfa_enabled === 1, email_verified: Boolean(account.email_verified_at),
+            email_verification_required: requiresVerifiedEmail() && !account.email_verified_at }, csrfToken });
     }
 
     app.get("/api/session", (req, res) => {
@@ -194,7 +205,8 @@ function installSecurity(app, db) {
     const allowedFiles = new Set([
         "index.html", "baslik.html", "kategori.html", "profil.html", "giris.html", "kayit.html",
         "auth.js", "markdown.js", "auth.css", "style.css", "redforums-ui.css",
-        "index-page.js", "baslik-page.js", "kategori-page.js", "profil-page.js", "admin-page.js", "password.js"
+        "index-page.js", "baslik-page.js", "kategori-page.js", "profil-page.js", "admin-page.js", "password.js",
+        "theme.css", "theme-init.js", "hesap.html", "sifremi-unuttum.html", "sifre-sifirla.html", "iki-adim.html", "account.js"
     ]);
     app.use((req, res, next) => {
         if (!["GET", "HEAD"].includes(req.method)) return next();
@@ -259,13 +271,15 @@ function installSecurity(app, db) {
     }
     const revokeSessions = userId => run("DELETE FROM sessions WHERE user_id = ?", [userId]);
     const clearSessionCookie = res => res.clearCookie(cookieName, cookieOptions);
-    return { requireSession, requireAdmin, startSession, serverError, initialize, errorHandler, revokeSessions, clearSessionCookie };
+    return { requireSession, requireAdmin, startSession, serverError, initialize, errorHandler, revokeSessions, clearSessionCookie,
+        setVerificationPolicy: policy => { requiresVerifiedEmail = policy; } };
 }
 
 function validateApiInput(req, res, next) {
     const fail = message => res.status(400).json({ error: message });
     const body = req.body || {};
     if (typeof body !== "object" || Array.isArray(body)) return fail("Geçersiz veri biçimi.");
+    req.body = body;
     const id = req.path.match(/^\/(?:admin\/users|topics|entries|comments|notifications)\/([^/]+)/)?.[1];
     if (id && id !== "read-all" && (!/^[1-9][0-9]*$/.test(id) || !Number.isSafeInteger(Number(id)))) {
         return fail("Geçersiz kayıt kimliği.");
@@ -288,7 +302,8 @@ function validateApiInput(req, res, next) {
     } else if (req.path === "/account/password") {
         if (req.method !== "PUT" || !password("currentPassword") || !password("newPassword") ||
             body.newPassword.length < 12 || !body.newPassword.trim() ||
-            Object.keys(body).some(key => !["currentPassword", "newPassword"].includes(key))) {
+            (body.code !== undefined && (typeof body.code !== "string" || body.code.length > 80)) ||
+            Object.keys(body).some(key => !["currentPassword", "newPassword", "code"].includes(key))) {
             return fail("Mevcut parola gerekli; yeni parola en az 12 karakter, en fazla 72 UTF-8 bayt olmalı.");
         }
     } else if (req.method === "POST" && req.path === "/topics") {

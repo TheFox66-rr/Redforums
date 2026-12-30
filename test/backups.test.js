@@ -30,10 +30,14 @@ test("Tutarlı SQLite yedekleri, güvenli saklama ve günlük zamanlama", async 
     await run(database, "PRAGMA wal_autocheckpoint=0");
     await run(database, "CREATE TABLE notes(id INTEGER PRIMARY KEY, content TEXT)");
     await run(database, "INSERT INTO notes(content) VALUES (?)", ["committed data"]);
-    await run(database, "CREATE TABLE users(id INTEGER PRIMARY KEY, password_hash TEXT, must_change_password INTEGER)");
-    await run(database, "INSERT INTO users VALUES (1, 'fixture-hash', 0)");
+    await run(database, "CREATE TABLE users(id INTEGER PRIMARY KEY, password_hash TEXT, must_change_password INTEGER,mfa_recovery_hashes TEXT)");
+    await run(database, "INSERT INTO users VALUES (1, 'fixture-hash', 0, '[\"fixture-recovery-hash\"]')");
     await run(database, "CREATE TABLE sessions(id INTEGER PRIMARY KEY)");
     await run(database, "INSERT INTO sessions VALUES (1)");
+    for (const name of ["account_tokens","login_challenges","mfa_enrollments"]) {
+        await run(database, `CREATE TABLE ${name}(id INTEGER)`);
+        await run(database, `INSERT INTO ${name} VALUES(1)`);
+    }
     let now = Date.now();
     const backups = new BackupService(database, { directory, logger: silent, clock: () => now });
     let initial;
@@ -65,9 +69,12 @@ test("Tutarlı SQLite yedekleri, güvenli saklama ve günlük zamanlama", async 
             assert.equal((await get(check, "SELECT COUNT(*) AS count FROM sessions")).count, 0);
             assert.equal((await get(check, "SELECT must_change_password FROM users")).must_change_password, 1);
             assert.equal((await get(check, "SELECT password_hash FROM users")).password_hash, "fixture-hash");
+            assert.equal((await get(check, "SELECT mfa_recovery_hashes FROM users")).mfa_recovery_hashes,"[]");
+            for (const name of ["account_tokens","login_challenges","mfa_enrollments"]) assert.equal((await get(check, `SELECT COUNT(*) AS n FROM ${name}`)).n,0);
         } finally { await close(check); }
         assert.equal((await get(database, "SELECT COUNT(*) AS count FROM sessions")).count, 1);
         assert.equal((await get(database, "SELECT must_change_password FROM users")).must_change_password, 0);
+        assert.equal((await get(database, "SELECT mfa_recovery_hashes FROM users")).mfa_recovery_hashes,'["fixture-recovery-hash"]');
     });
     await t.test("Son 7 başarılı kopya tutulur, başka dosyalar silinmez", async () => {
         const unknown = path.join(directory, "do-not-delete.txt");

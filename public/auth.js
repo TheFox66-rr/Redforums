@@ -18,7 +18,13 @@ function saveSession(data) {
 function postLoginUrl(user) {
     return user?.must_change_password
         ? `profil.html?user=${encodeURIComponent(user.username)}#password-settings`
-        : "index.html";
+        : user?.email_verification_required ? "hesap.html#email" : "index.html";
+}
+
+function finishLogin(data) {
+    if (data.mfaRequired) { window.location.href = "iki-adim.html"; return; }
+    saveSession(data);
+    window.location.href = postLoginUrl(data.user);
 }
 
 async function logoutUser() {
@@ -50,6 +56,9 @@ async function authFetch(url, options = {}) {
         if (problem.code === "PASSWORD_CHANGE_REQUIRED" && sessionData.user &&
             !window.location.pathname.endsWith("/profil.html")) {
             window.location.href = postLoginUrl({ ...sessionData.user, must_change_password: true });
+        }
+        if (problem.code === "EMAIL_VERIFICATION_REQUIRED" && !window.location.pathname.endsWith("/hesap.html")) {
+            window.location.href = "hesap.html#email";
         }
     }
     return response;
@@ -296,14 +305,6 @@ function initPasswordHelpers() {
         }
     });
 
-    // 4. Şifremi unuttum linki bilgilendirmesi
-    const forgotLink = document.getElementById("forgotPassLink");
-    if (forgotLink) {
-        forgotLink.addEventListener("click", (e) => {
-            e.preventDefault();
-            alert("Şifre sıfırlama desteği için lütfen site yöneticisiyle iletişime geçin.");
-        });
-    }
 }
 
 // ================= ÜST MENÜ: ADMIN LİNKİ & BİLDİRİM SİSTEMİ =================
@@ -311,7 +312,7 @@ function initPasswordHelpers() {
 async function initNotificationsWidget() {
     const user = getCurrentUser();
     const headerNav = document.getElementById("headerNav");
-    if (!user || user.must_change_password || !headerNav) return;
+    if (!user || user.must_change_password || user.email_verification_required || !headerNav) return;
 
     if (user.role === "admin" && !document.getElementById("adminNavLink")) {
         const adminLink = document.createElement("a");
@@ -468,8 +469,7 @@ if (registerForm) {
 
             if (!res.ok) return showErr(data.error || "Kayıt başarısız.");
 
-            saveSession(data);
-            window.location.href = postLoginUrl(data.user);
+            finishLogin(data);
         } catch (err) {
             showErr("Sunucuya bağlanılamadı.");
         }
@@ -504,8 +504,7 @@ if (loginForm) {
 
             if (!res.ok) return showErr(data.error || "Giriş başarısız.");
 
-            saveSession(data);
-            window.location.href = postLoginUrl(data.user);
+            finishLogin(data);
         } catch (err) {
             showErr("Sunucuya bağlanılamadı.");
         }

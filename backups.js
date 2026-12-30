@@ -39,10 +39,10 @@ async function verifyDatabase(filename, { selfContained = false } = {}) {
                 (error, result) => error ? reject(error) : resolve(result)));
             if (Object.values(mode)[0] !== "delete") throw new Error("Yedek tek dosyaya dönüştürülemedi.");
             const tables = await new Promise((resolve, reject) => database.all(
-                "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('users','sessions')", [],
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('users','sessions','account_tokens','login_challenges','mfa_enrollments')", [],
                 (error, result) => error ? reject(error) : resolve(result)));
-            if (tables.some(table => table.name === "sessions")) {
-                await new Promise((resolve, reject) => database.run("DELETE FROM sessions", [],
+            for (const name of ["sessions", "account_tokens", "login_challenges", "mfa_enrollments"]) {
+                if (tables.some(table => table.name === name)) await new Promise((resolve, reject) => database.run(`DELETE FROM ${name}`, [],
                     error => error ? reject(error) : resolve()));
             }
             if (tables.some(table => table.name === "users")) {
@@ -50,6 +50,12 @@ async function verifyDatabase(filename, { selfContained = false } = {}) {
                     (error, result) => error ? reject(error) : resolve(result)));
                 if (columns.some(column => column.name === "must_change_password")) {
                     await new Promise((resolve, reject) => database.run("UPDATE users SET must_change_password = 1", [],
+                        error => error ? reject(error) : resolve()));
+                }
+                // A restore must not revive recovery codes spent after the snapshot.
+                // Keep TOTP enabled; users must use their app and generate new codes.
+                if (columns.some(column => column.name === "mfa_recovery_hashes")) {
+                    await new Promise((resolve, reject) => database.run("UPDATE users SET mfa_recovery_hashes='[]'", [],
                         error => error ? reject(error) : resolve()));
                 }
             }

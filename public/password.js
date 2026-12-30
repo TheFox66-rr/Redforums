@@ -7,6 +7,11 @@
     const target = new URLSearchParams(window.location.search).get("user") || user?.username;
     if (!section || !form || !user || target.toLowerCase() !== user.username.toLowerCase()) return;
     section.hidden = false;
+    document.getElementById("passwordFactorArea").hidden = !user.mfa_enabled;
+    const details = document.getElementById("passwordDetails");
+    if (details) { details.hidden = false; details.open = Boolean(user.must_change_password); }
+    const securityLink = document.getElementById("accountSecurityLink");
+    if (securityLink) securityLink.hidden = false;
     if (user.must_change_password) {
         document.getElementById("passwordNotice").textContent =
             "Güvenlik güncellemesi nedeniyle devam etmeden önce parolanı yenilemelisin. Yeni parolanı yalnızca bu formda belirle.";
@@ -30,7 +35,7 @@
         button.disabled = true;
         try {
             const response = await authFetch(`${API_URL}/account/password`, {
-                method: "PUT", body: JSON.stringify({ currentPassword, newPassword })
+                method: "PUT", body: JSON.stringify({ currentPassword, newPassword, ...(user.mfa_enabled ? { code: document.getElementById("passwordFactor").value.trim() } : {}) })
             });
             const data = await response.json();
             if (!response.ok) {

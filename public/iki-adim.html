@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>redforums | girişi doğrula</title>
+    <script src="theme-init.js"></script>
+    <link rel="stylesheet" href="auth.css">
+    <link rel="stylesheet" href="theme.css">
+</head>
+<body data-account-page="mfa-login">
+    <header><a href="index.html" class="logo"><span class="logo-circle"></span> redforums</a>
+        <nav class="nav-links" id="headerNav"><a href="index.html">anasayfa</a><a href="giris.html">giriş</a><a href="hesap.html">hesap güvenliği</a></nav></header>
+    <main class="security-layout">
+<section class="security-card"><h1>Girişini doğrula</h1><p>Doğrulama uygulamandaki yeni 6 haneli kodu veya tek kullanımlık bir kurtarma kodunu gir. Kodlar yeniden kullanılamaz.</p>
+<form id="mfaLoginForm"><label for="loginFactor">Doğrulama veya kurtarma kodu</label><input id="loginFactor" type="text" autocomplete="one-time-code" maxlength="80" required autofocus>
+<button class="btn-primary" type="submit">Girişi tamamla</button><p class="result" id="mfaLoginResult" role="status" aria-live="polite"></p></form>
+<p><a href="giris.html">Yeniden giriş yap</a></p></section></main>
+    <footer>© 2026 redforums</footer>
+    <script src="session.js"></script><script src="auth.js"></script><script src="account.js"></script>
+</body></html>

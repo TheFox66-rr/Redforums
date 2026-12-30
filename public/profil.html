@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
+    <script src="theme-init.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>redforums | profil</title>
@@ -172,6 +173,7 @@
             border-radius: 10px;
         }
     </style>
+    <link rel="stylesheet" href="theme.css">
 </head>
 <body>
 
@@ -210,6 +212,8 @@
                     </div>
                 </div>
 
+                <a href="hesap.html" id="accountSecurityLink" class="account-security-link" hidden>Hesap güvenliği ve e-posta doğrulama →</a>
+                <details id="passwordDetails" class="account-details" hidden><summary>Parolayı değiştir</summary>
                 <section id="password-settings" class="password-settings" hidden aria-labelledby="password-heading">
                     <h2 id="password-heading">Parolayı yenile</h2>
                     <p id="passwordNotice">Parolanı değiştirdiğinde tüm cihazlardan çıkış yapılır.</p>
@@ -221,10 +225,12 @@
                         <label for="confirmNewPassword">Yeni parola tekrar</label>
                         <input id="confirmNewPassword" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
                         <p>En az 12 karakter kullan. Önceki parolanı yeniden kullanma.</p>
+                        <div id="passwordFactorArea" hidden><label for="passwordFactor">Uygulama kodu veya kurtarma kodu</label><input id="passwordFactor" type="text" autocomplete="one-time-code" maxlength="80"></div>
                         <button type="submit" class="btn-red" id="passwordChangeButton">Parolayı yenile</button>
                         <p id="passwordResult" role="status" aria-live="polite"></p>
                     </form>
                 </section>
+                </details>
 
                 <div class="stats-grid">
                     <div class="stat-item">

@@ -89,6 +89,8 @@ npm run backup:check -- "YEDEK_DOSYASI.db"
 
 ## Test ve bağımlılık kontrolleri
 
+E-posta doğrulaması, parola sıfırlama, SMTP/Resend ve doğrulama uygulamasıyla iki aşamalı giriş kurulumu için [ACCOUNT-SETUP.md](ACCOUNT-SETUP.md) belgesine bakın. Eksik mail veya MFA anahtarı ayarları arayüzde açıkça belirtilir. Gönderici hesabı ve alan adı doğrulaması ayrıca tamamlanmalıdır.
+
 ```powershell
 npm test
 npm audit

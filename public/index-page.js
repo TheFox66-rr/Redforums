@@ -37,7 +37,7 @@ function syncAuthUI() {
                 if (topics && topics.length > 0) {
                     const latest = topics[0];
                     const titleEl = document.getElementById("featuredTitle");
-                    titleEl.innerHTML = `<a href="baslik.html?id=${latest.id}" style="color:#111; text-decoration:none;">son başlık (${escapeHtml(latest.category)}): ${escapeHtml(latest.title)}</a>`;
+                    titleEl.innerHTML = `<a href="baslik.html?id=${latest.id}" class="featured-topic-link">son başlık (${escapeHtml(latest.category)}): ${escapeHtml(latest.title)}</a>`;
                     document.getElementById("featuredContent").textContent = latest.first_entry;
                     document.getElementById("featuredAuthor").innerHTML = `#${latest.id} • <a href="profil.html?user=${encodeURIComponent(latest.author_username)}" style="color:#cc0000; text-decoration:none;">@${escapeHtml(latest.author_username)}</a>`;
                     document.getElementById("featuredDate").textContent = latest.created_at;
@@ -68,8 +68,7 @@ function syncAuthUI() {
                         return;
                     }
 
-                    saveSession(data);
-                    window.location.href = postLoginUrl(data.user);
+                    finishLogin(data);
                 } catch (err) {
                     alertBox.textContent = "sunucuya bağlanılamadı (node server.js açık mı?).";
                     alertBox.className = "alert-msg alert-err";

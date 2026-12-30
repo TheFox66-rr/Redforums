@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>redforums | yeni parola</title>
+    <script src="theme-init.js"></script>
+    <link rel="stylesheet" href="auth.css">
+    <link rel="stylesheet" href="theme.css">
+</head>
+<body data-account-page="reset">
+    <header><a href="index.html" class="logo"><span class="logo-circle"></span> redforums</a>
+        <nav class="nav-links" id="headerNav"><a href="index.html">anasayfa</a><a href="giris.html">giriş</a><a href="hesap.html">hesap güvenliği</a></nav></header>
+    <main class="security-layout">
+<section class="security-card"><h1>Yeni parolanı belirle</h1><p>Bağlantı tek kullanımlıktır. İki aşamalı doğrulaman açıksa uygulama veya kurtarma kodun da gerekir.</p>
+<form id="resetForm"><label for="resetNewPassword">Yeni parola</label><input id="resetNewPassword" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+<label for="resetConfirmPassword">Yeni parola tekrar</label><input id="resetConfirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+<label for="resetFactor">İki aşamalı doğrulama kodu (etkinse)</label><input id="resetFactor" type="text" autocomplete="one-time-code" maxlength="80">
+<button class="btn-primary" type="submit">Parolayı sıfırla</button><p class="result" id="resetResult" role="status" aria-live="polite"></p></form>
+<p><a href="sifremi-unuttum.html">Yeni bağlantı iste</a> · <a href="giris.html">Girişe dön</a></p></section></main>
+    <footer>© 2026 redforums</footer>
+    <script src="session.js"></script><script src="auth.js"></script><script src="account.js"></script>
+</body></html>
