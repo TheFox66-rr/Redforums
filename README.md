@@ -17,7 +17,18 @@ npm start
 
 Bu pakette kullanıcı veritabanı ve `node_modules` bulunmaz. Mevcut kurulumda `server.js` yanındaki **kendi `redforums.db` dosyanızı koruyun**. Dosya yoksa boş bir veritabanı oluşturulur. İlk açılışta mevcut tablolar korunarak oturum tablosu eklenir.
 
-## Admin hesabı
+## Parola yenileme ve ifşa sonrası geçiş
+
+Bu güvenlik güncellemesi ilk açılışta mevcut hesapları bir kez parola yenilemeye zorlar ve mevcut oturumları kapatır. Hesaplar, roller ve forum içerikleri korunur; yeni parola kullanıcı tarafından belirlenir.
+
+1. Mevcut kullanıcı adı ve parolanızla giriş yapın.
+2. Kendi profilinizdeki **Parolayı yenile** formuna yönlendirilirsiniz.
+3. Mevcut parolanızı, önceki paroladan farklı en az 12 karakterlik yeni parolanızı ve tekrarını girin. En fazla 72 UTF-8 bayt kabul edilir.
+4. Değişiklik tamamlandığında bütün cihazlardaki oturumlar iptal edilir. Yeni parolanızla tekrar giriş yapın.
+
+Yenileme tamamlanana kadar oturum, parola değiştirme ve çıkış işlemleriyle sınırlıdır; admin API'leri ve içerik değiştirme işlemleri kullanılamaz. Yeni kayıt olan hesaplar eski veri ifşası geçişine dahil edilmez. Geçiş kaydı veritabanında saklanır; uygulamanın yeniden başlaması parolasını zaten yenilemiş kişileri yeniden zorlamaz. Başka servislerde aynı parolayı kullandıysanız o servislerde de ayrı bir parola belirleyin. Parolanızı GitHub'a, terminal komutlarına veya sohbetlere yazmayın.
+
+## Admin hesabının yönetimi
 
 Mevcut veritabanındaki roller korunur. Yeni kayıtlara, `raymond` adı dahil, otomatik admin yetkisi verilmez. İlk admini yalnızca sunucuya yerel erişimi olan işletmeci belirler:
 
@@ -43,6 +54,8 @@ TRUST_PROXY=loopback
 HTTPS'i ters vekilde etkinleştirin. Vekil yalnızca uygulamaya trafik iletmeli, proje klasöründen dosya sunmamalıdır. Uygulama portunu doğrudan internete açmayın; vekilin `Host`, `X-Forwarded-Proto` ve `X-Forwarded-For` başlıklarını doğru ilettiğini doğrulayın. Farklı bir makinedeki vekil için `TRUST_PROXY` değerini yalnızca o vekilin IP/CIDR adresine göre ayarlayın. `PUBLIC_ORIGIN` gerçek tarayıcı adresiyle birebir eşleşmelidir; köken kontrolünü kapatmayın.
 
 Üretimde HTTPS kökeni yoksa uygulama başlamaz. Üretim çerezi `__Host-` öneki, `Secure`, `HttpOnly`, `SameSite=Strict` ve `Path=/` kullanır. HTTP üzerinde çalışan yerel geliştirmede `Secure` kullanılmaz. Oturum ömrü 12 saattir; kullanıcı başına en fazla 10 oturum saklanır. Girişte mevcut oturum yenilenir, çıkışta sunucudan silinir, banlandığında tüm oturumları iptal edilir.
+
+Railway kurulumunda veritabanını Git deposuna eklemeyin. Kalıcı diski `/data` yoluna bağlayın, veritabanını güvenli dosya aktarımıyla diske taşıyın ve yalnızca taşıma doğrulandıktan sonra `DB_PATH=/data/redforums.db` ayarlayın. Railway servisi için `HOST=0.0.0.0` kullanın. Çalışan veritabanının üzerine eski bir kopya yüklemeyin; eski yedeği geri yüklemek, sonradan değiştirilen parolaları ve kayıtları geri alabilir.
 
 JSON yazma istekleri doğru `Origin` ister. Giriş/kayıt dışında oturum gerektiren yazma istekleri ayrıca `/api/session` yanıtındaki `csrfToken` değerini `X-CSRF-Token` başlığında ister. Uygulama arayüzündeki `authFetch` bunu otomatik yapar. CORS açılmaz; arayüz ve API aynı kökende çalışır.
 

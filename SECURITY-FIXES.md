@@ -27,3 +27,12 @@ Ek düzeltmeler:
 Doğrulama kapsamı: yerel API ve DOM regresyon testleri, üretim çerez/konfigürasyon testi ve mevcut veritabanının salt okunur anlık kopyasında veri korunumu kontrolü. Gerçek veritabanının altı tablosundaki kayıtlar geçişten sonra değişmeden kaldı. İnceleme sırasında asıl veritabanına test kaydı eklenmedi.
 
 Bu rapor canlı sunucuya dağıtım veya geçmişte ifşa edilmiş verilerin geri alınması anlamına gelmez. HTTPS ve ters vekil ayarları dağıtım sırasında kontrol edilmelidir. Geçmiş ifşa sonrası hesap güvenliği adımları README'dedir.
+
+## Parola yenileme güncellemesi
+
+- Mevcut hesaplar, tek seferlik şema geçişiyle parola yenilemeye zorlanır. Yeni kayıtlara bu zorunluluk uygulanmaz.
+- Önceki oturumlar geçiş sırasında silinir. Sınırlı yenileme oturumu admin ve içerik değiştirme API'lerini kullanamaz.
+- `PUT /api/account/password`, mevcut parolayı, yeni parola kurallarını, kökeni, CSRF belirtecini ve istek hızını doğrular. Hedef hesap kimliği gövdeden alınmaz.
+- Parola güncellemesi ve tüm oturumların iptali aynı SQLite işleminin parçasıdır; tetikleyiciyle birlikte atomik olarak tamamlanır. Eşzamanlı girişlerde eski parola doğrulamasından sonra oturum açılmasını önleyen koşullu SQL kullanılır.
+- Parola formu yalnızca kendi profilinizde görünür. Parolalar localStorage, log, URL veya Git dosyalarında saklanmaz.
+- Geçişin tekrar çalışmaması, eski/yeni parolayla giriş, başka cihazların oturumlarının iptali, başka hesapların korunması ve form davranışı ek regresyon testleriyle doğrulanır.

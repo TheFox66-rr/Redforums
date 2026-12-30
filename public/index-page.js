@@ -69,7 +69,7 @@ function syncAuthUI() {
                     }
 
                     saveSession(data);
-                    window.location.reload();
+                    window.location.href = postLoginUrl(data.user);
                 } catch (err) {
                     alertBox.textContent = "sunucuya bağlanılamadı (node server.js açık mı?).";
                     alertBox.className = "alert-msg alert-err";

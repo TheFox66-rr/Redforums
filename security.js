@@ -74,6 +74,11 @@ function installSecurity(app, db) {
         message: { error: "Çok fazla giriş/kayıt denemesi. 15 dakika sonra tekrar deneyin." }
     });
     app.use(["/api/login", "/api/register"], authLimiter);
+    app.use("/api/account/password", rateLimit({
+        windowMs: 15 * 60 * 1000, limit: 10,
+        standardHeaders: "draft-8", legacyHeaders: false,
+        message: { error: "Çok fazla parola değiştirme denemesi. 15 dakika bekleyin." }
+    }));
     const writeLimiter = rateLimit({
         windowMs: 60 * 1000, limit: 60,
         skip: req => ["GET", "HEAD", "OPTIONS"].includes(req.method),
@@ -109,14 +114,15 @@ function installSecurity(app, db) {
             const token = readCookie(req);
             if (!token) return next();
             const session = await get(`
-                SELECT s.token_hash, s.csrf_token, u.id, u.username, u.email, u.role, u.is_banned
+                SELECT s.token_hash, s.csrf_token, u.id, u.username, u.email, u.role, u.is_banned, u.must_change_password
                 FROM sessions s JOIN users u ON u.id = s.user_id
                 WHERE s.token_hash = ? AND s.expires_at > ?`, [hash(token), Date.now()]);
             if (!session || session.is_banned) {
                 res.clearCookie(cookieName, cookieOptions);
                 return next();
             }
-            req.user = { id: session.id, username: session.username, email: session.email, role: session.role };
+            req.user = { id: session.id, username: session.username, email: session.email, role: session.role,
+                must_change_password: session.must_change_password === 1 };
             req.session = { tokenHash: session.token_hash, csrfToken: session.csrf_token };
             next();
         } catch (error) { next(error); }
@@ -131,6 +137,9 @@ function installSecurity(app, db) {
                 return res.status(403).json({ error: "İstek doğrulaması başarısız. Sayfayı yenileyin." });
             }
         }
+        if (req.user.must_change_password && !["/api/account/password", "/api/logout"].includes(req.path)) {
+            return res.status(403).json({ code: "PASSWORD_CHANGE_REQUIRED", error: "Devam etmeden önce profilinizden parolanızı yenileyin." });
+        }
         next();
     }
     function requireAdmin(req, res, next) {
@@ -138,19 +147,26 @@ function installSecurity(app, db) {
         next();
     }
 
-    async function startSession(req, res, user, status, message) {
+    async function startSession(req, res, user, status, message, expectedPasswordHash) {
+        const account = await get("SELECT id, username, email, role, is_banned, must_change_password FROM users WHERE id = ? AND password_hash = ?", [user.id, expectedPasswordHash]);
+        if (!account || account.is_banned) return res.status(401).json({ error: "Giriş bilgileri değişti. Tekrar giriş yapın." });
         const token = randomToken();
         const csrfToken = randomToken();
         const now = Date.now();
         // Rotate an existing session when login/register succeeds.
         if (req.session) await run("DELETE FROM sessions WHERE token_hash = ?", [req.session.tokenHash]);
         await run("DELETE FROM sessions WHERE expires_at <= ?", [now]);
-        await run("INSERT INTO sessions(token_hash, user_id, csrf_token, expires_at, created_at) VALUES (?, ?, ?, ?, ?)",
-            [hash(token), user.id, csrfToken, now + SESSION_AGE, now]);
+        // The credential check and session insert share one SQL statement so a
+        // concurrent password change cannot authenticate the previous password.
+        const inserted = await run(`INSERT INTO sessions(token_hash, user_id, csrf_token, expires_at, created_at)
+            SELECT ?, id, ?, ?, ? FROM users WHERE id = ? AND password_hash = ? AND is_banned = 0`,
+            [hash(token), csrfToken, now + SESSION_AGE, now, user.id, expectedPasswordHash]);
+        if (inserted.changes !== 1) return res.status(401).json({ error: "Giriş bilgileri değişti. Tekrar giriş yapın." });
         await run(`DELETE FROM sessions WHERE user_id = ? AND token_hash NOT IN
             (SELECT token_hash FROM sessions WHERE user_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 10)`, [user.id, user.id]);
         res.cookie(cookieName, token, { ...cookieOptions, maxAge: SESSION_AGE });
-        res.status(status).json({ message, user, csrfToken });
+        res.status(status).json({ message, user: { id: account.id, username: account.username, email: account.email,
+            role: account.role, must_change_password: account.must_change_password === 1 }, csrfToken });
     }
 
     app.get("/api/session", (req, res) => {
@@ -178,7 +194,7 @@ function installSecurity(app, db) {
     const allowedFiles = new Set([
         "index.html", "baslik.html", "kategori.html", "profil.html", "giris.html", "kayit.html",
         "auth.js", "markdown.js", "auth.css", "style.css", "redforums-ui.css",
-        "index-page.js", "baslik-page.js", "kategori-page.js", "profil-page.js", "admin-page.js"
+        "index-page.js", "baslik-page.js", "kategori-page.js", "profil-page.js", "admin-page.js", "password.js"
     ]);
     app.use((req, res, next) => {
         if (!["GET", "HEAD"].includes(req.method)) return next();
@@ -199,6 +215,33 @@ function installSecurity(app, db) {
         )`);
         await run("CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)");
         await run("CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at)");
+        const columns = await new Promise((resolve, reject) => db.all("PRAGMA table_info(users)", [],
+            (error, rows) => error ? reject(error) : resolve(rows)));
+        if (!columns.some(column => column.name === "must_change_password")) {
+            await run("ALTER TABLE users ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0");
+        }
+        await run("CREATE TABLE IF NOT EXISTS schema_migrations (id TEXT PRIMARY KEY, applied_at INTEGER NOT NULL)");
+        const rotationId = "2026-12-public-db-password-rotation-v1";
+        if (!await get("SELECT id FROM schema_migrations WHERE id = ?", [rotationId])) {
+            // Startup runs before listen(), so the migration transaction cannot
+            // interleave with a request. This marker prevents repeating a reset.
+            await run("BEGIN IMMEDIATE");
+            try {
+                await run("UPDATE users SET must_change_password = 1");
+                await run("DELETE FROM sessions");
+                await run("INSERT INTO schema_migrations(id, applied_at) VALUES (?, ?)", [rotationId, Date.now()]);
+                await run("COMMIT");
+            } catch (error) {
+                await run("ROLLBACK");
+                throw error;
+            }
+        }
+        // Changing a password and invalidating all sessions are atomic, even
+        // if a password is changed by another local maintenance tool later.
+        await run(`CREATE TRIGGER IF NOT EXISTS revoke_sessions_on_password_change
+            AFTER UPDATE OF password_hash ON users
+            WHEN OLD.password_hash <> NEW.password_hash
+            BEGIN DELETE FROM sessions WHERE user_id = NEW.id; END`);
         // Verify required schema instead of accepting a half-initialized DB.
         await get("SELECT id, username, email, password_hash, role, is_banned, bio FROM users LIMIT 1");
         for (const table of ["topics", "entries", "entry_likes", "entry_comments", "notifications"]) {
@@ -215,7 +258,8 @@ function installSecurity(app, db) {
         serverError(res, error);
     }
     const revokeSessions = userId => run("DELETE FROM sessions WHERE user_id = ?", [userId]);
-    return { requireSession, requireAdmin, startSession, serverError, initialize, errorHandler, revokeSessions };
+    const clearSessionCookie = res => res.clearCookie(cookieName, cookieOptions);
+    return { requireSession, requireAdmin, startSession, serverError, initialize, errorHandler, revokeSessions, clearSessionCookie };
 }
 
 function validateApiInput(req, res, next) {
@@ -241,6 +285,12 @@ function validateApiInput(req, res, next) {
         if (Object.keys(body).some(key => !["username", "email", "password"].includes(key))) return fail("Geçersiz kayıt alanı.");
     } else if (req.path === "/login") {
         if (!string("identifier", 254) || !password("password")) return fail("Geçersiz giriş bilgileri.");
+    } else if (req.path === "/account/password") {
+        if (req.method !== "PUT" || !password("currentPassword") || !password("newPassword") ||
+            body.newPassword.length < 12 || !body.newPassword.trim() ||
+            Object.keys(body).some(key => !["currentPassword", "newPassword"].includes(key))) {
+            return fail("Mevcut parola gerekli; yeni parola en az 12 karakter, en fazla 72 UTF-8 bayt olmalı.");
+        }
     } else if (req.method === "POST" && req.path === "/topics") {
         if (!string("title", 180) || !string("content", 20000) || !string("category", 16) ||
             !["tarih", "bilim", "siyaset", "yazilim", "oyun"].includes(body.category.trim().toLowerCase())) return fail("Kategori, başlık veya içerik geçersiz.");

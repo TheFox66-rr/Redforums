@@ -137,7 +137,7 @@ app.post("/api/register", async (req, res) => {
 
             security.startSession(req, res, {
                 id: this.lastID, username: cleanUsername, email: cleanEmail, role: assignedRole
-            }, 201, "Kayıt başarılı!").catch(nextError => security.serverError(res, nextError));
+            }, 201, "Kayıt başarılı!", passwordHash).catch(nextError => security.serverError(res, nextError));
         });
     } catch (error) {
         res.status(500).json({ error: "Sunucu hatası oluştu." });
@@ -165,8 +165,33 @@ app.post("/api/login", (req, res) => {
 
         await security.startSession(req, res, {
             id: user.id, username: user.username, email: user.email, role: user.role
-        }, 200, "Giriş başarılı!");
+        }, 200, "Giriş başarılı!", user.password_hash);
         } catch (error) { security.serverError(res, error); }
+    });
+});
+
+app.put("/api/account/password", authenticateToken, async (req, res) => {
+    const { currentPassword, newPassword } = req.body;
+    db.get("SELECT password_hash FROM users WHERE id = ?", [req.user.id], async (error, account) => {
+        if (error) return security.serverError(res, error);
+        if (!account) return res.status(401).json({ error: "Hesap bulunamadı." });
+        try {
+            if (!await bcrypt.compare(currentPassword, account.password_hash)) {
+                return res.status(400).json({ error: "Mevcut parola hatalı." });
+            }
+            if (await bcrypt.compare(newPassword, account.password_hash)) {
+                return res.status(400).json({ error: "Yeni parola mevcut parolanızdan farklı olmalı." });
+            }
+            const nextHash = await bcrypt.hash(newPassword, 12);
+            db.run(`UPDATE users SET password_hash = ?, must_change_password = 0
+                WHERE id = ? AND password_hash = ?`, [nextHash, req.user.id, account.password_hash], function (updateError) {
+                if (updateError) return security.serverError(res, updateError);
+                if (this.changes !== 1) return res.status(409).json({ error: "Parola başka bir işlemde değişti. Tekrar giriş yapın." });
+                // The database trigger already revoked every session atomically.
+                security.clearSessionCookie(res);
+                res.json({ message: "Parolanız yenilendi. Tüm cihazlardan çıkış yapıldı; yeni parolanızla giriş yapın." });
+            });
+        } catch (passwordError) { security.serverError(res, passwordError); }
     });
 });
 

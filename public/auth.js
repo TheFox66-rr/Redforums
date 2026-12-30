@@ -15,6 +15,12 @@ function saveSession(data) {
     sessionData = { user: data.user, csrfToken: data.csrfToken };
 }
 
+function postLoginUrl(user) {
+    return user?.must_change_password
+        ? `profil.html?user=${encodeURIComponent(user.username)}#password-settings`
+        : "index.html";
+}
+
 async function logoutUser() {
     try {
         const response = await authFetch(`${API_URL}/logout`, { method: "POST" });
@@ -39,6 +45,12 @@ async function authFetch(url, options = {}) {
     if (response.status === 401) {
         sessionData = { user: null, csrfToken: null };
         window.location.href = "giris.html";
+    } else if (response.status === 403) {
+        const problem = await response.clone().json().catch(() => ({}));
+        if (problem.code === "PASSWORD_CHANGE_REQUIRED" && sessionData.user &&
+            !window.location.pathname.endsWith("/profil.html")) {
+            window.location.href = postLoginUrl({ ...sessionData.user, must_change_password: true });
+        }
     }
     return response;
 }
@@ -217,6 +229,14 @@ function enhanceFooter() {
 // ================= ŞİFRE GÖSTER / GİZLE & ŞİFRE GÜVENLİĞİ =================
 
 function initPasswordHelpers() {
+    if (new URLSearchParams(window.location.search).get("passwordChanged") === "1") {
+        const message = document.getElementById("alertBox") || document.getElementById("authAlert");
+        if (message) {
+            message.textContent = "Parolan yenilendi ve tüm oturumların kapatıldı. Yeni parolanla giriş yap.";
+            message.className = "alert-box alert-success";
+            message.style.display = "block";
+        }
+    }
     // 1. Şifreyi Gör butonları (giris.html & kayit.html)
     document.querySelectorAll(".toggle-pass").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -291,7 +311,7 @@ function initPasswordHelpers() {
 async function initNotificationsWidget() {
     const user = getCurrentUser();
     const headerNav = document.getElementById("headerNav");
-    if (!user || !headerNav) return;
+    if (!user || user.must_change_password || !headerNav) return;
 
     if (user.role === "admin" && !document.getElementById("adminNavLink")) {
         const adminLink = document.createElement("a");
@@ -449,7 +469,7 @@ if (registerForm) {
             if (!res.ok) return showErr(data.error || "Kayıt başarısız.");
 
             saveSession(data);
-            window.location.href = "index.html";
+            window.location.href = postLoginUrl(data.user);
         } catch (err) {
             showErr("Sunucuya bağlanılamadı.");
         }
@@ -485,7 +505,7 @@ if (loginForm) {
             if (!res.ok) return showErr(data.error || "Giriş başarısız.");
 
             saveSession(data);
-            window.location.href = "index.html";
+            window.location.href = postLoginUrl(data.user);
         } catch (err) {
             showErr("Sunucuya bağlanılamadı.");
         }

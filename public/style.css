@@ -785,3 +785,13 @@ html[data-theme="dark"] th {
     border-color: #2a3140;
     color: #d1d5db;
 }
+/* Hesaba özel parola yenileme formu. */
+.password-settings[hidden] { display: none; }
+.password-settings { margin: 20px 0; padding: 18px; border: 1px solid #cc0000; border-radius: 8px; }
+.password-settings h2 { font-size: 18px; margin-bottom: 10px; }
+.password-settings p { font-size: 13px; line-height: 1.6; margin: 10px 0; }
+.password-settings label { display: block; font-size: 14px; margin-top: 12px; }
+.password-settings input { display: block; width: 100%; box-sizing: border-box; margin-top: 5px; padding: 10px; border: 1px solid #888; border-radius: 5px; font: inherit; }
+.password-settings button { margin-top: 12px; }
+.password-settings button:disabled { opacity: .6; cursor: wait; }
+[data-theme="dark"] .password-settings input { color: #f1f5f9; background: #141b28; }
