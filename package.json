@@ -6,7 +6,9 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
     "test": "node --test --test-concurrency=1 test/*.test.js",
-    "admin": "node --env-file-if-exists=.env scripts/set-admin.js"
+    "admin": "node --env-file-if-exists=.env scripts/set-admin.js",
+    "backup": "node --env-file-if-exists=.env scripts/backup.js",
+    "backup:check": "node scripts/backup-check.js"
   },
   "keywords": [],
   "author": "",

@@ -36,3 +36,11 @@ Bu rapor canlı sunucuya dağıtım veya geçmişte ifşa edilmiş verilerin ger
 - Parola güncellemesi ve tüm oturumların iptali aynı SQLite işleminin parçasıdır; tetikleyiciyle birlikte atomik olarak tamamlanır. Eşzamanlı girişlerde eski parola doğrulamasından sonra oturum açılmasını önleyen koşullu SQL kullanılır.
 - Parola formu yalnızca kendi profilinizde görünür. Parolalar localStorage, log, URL veya Git dosyalarında saklanmaz.
 - Geçişin tekrar çalışmaması, eski/yeni parolayla giriş, başka cihazların oturumlarının iptali, başka hesapların korunması ve form davranışı ek regresyon testleriyle doğrulanır.
+
+## Uygulama içi otomatik yedekler
+
+Günlük kopyalar SQLite Online Backup API ile alınır. Kopya üzerinde WAL sonlandırılıp bütünlük kontrolü yapılır; doğrulanan dosya atomik yeniden adlandırmayla yayımlanır. Son yedi başarılı kopya saklanır. Eşzamanlı işler kilitlenir, hata alan işler önceki kopyaları silmez ve yeniden denenir.
+
+Yedek klasörü Linux'ta 0700, yeni yedek dosyaları 0600 izinleriyle oluşturulur. Tanınmayan dosyalar ve sembolik bağlantılar saklama temizliğinde silinmez. Yedek kopyasından oturumlar çıkarılır ve geri yükleme sonrası parola yenileme istenir; bu işlemler kaynak hesaba yazmaz.
+
+WAL verisinin korunması, ayrı dosyaya geri yükleme, kaynak kayıtların değişmemesi, yedi kopya sınırı, hata durumunda veri korunumu, kilit toparlama, günlük zamanlama, gerçek sunucu başlangıcı ve API yetki kontrolleri test edilir. Aynı diskteki kopyalar disk kaybına karşı bağımsız felaket kurtarma çözümü değildir.

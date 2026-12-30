@@ -67,6 +67,8 @@ test("RedForums güvenlik ve işlev regresyonları", async t => {
             assert.equal((await request(url)).status, 404, url);
         }
         assert.equal((await request("/server.js", { method: "HEAD" })).status, 404);
+        assert.equal((await request("/backups/redforums-20261230T030000000Z-deadbeef.db")).status, 404);
+        assert.equal((await request("/backups.js")).status, 404);
         assert.equal((await request("/index.html")).status, 200);
         const response = await request("/");
         assert.equal(response.status, 200);
@@ -78,6 +80,7 @@ test("RedForums güvenlik ve işlev regresyonları", async t => {
     await t.test("RF-01/RF-03: anonim admin erişimi ve eski Bearer oturumları reddedilir", async () => {
         assert.equal((await request("/admin.html")).status, 401);
         assert.equal((await request("/api/admin/dashboard")).status, 401);
+        assert.equal((await request("/api/admin/backups")).status, 401);
         assert.equal((await request("/api/admin/dashboard", { headers: { Authorization: "Bearer obsolete-session" } })).status, 401);
         assert.equal((await request("/api/session")).data.user, null);
     });
@@ -97,6 +100,7 @@ test("RedForums güvenlik ve işlev regresyonları", async t => {
         for (const session of [alice, founder]) {
             assert.equal((await request("/admin.html", { session })).status, 403);
             assert.equal((await request("/api/admin/dashboard", { session })).status, 403);
+            assert.equal((await request("/api/admin/backups", { session })).status, 403);
             for (const action of ["role", "ban"]) {
                 assert.equal((await request(`/api/admin/users/${bob.user.id}/${action}`, { method: "PUT", session })).status, 403);
             }
@@ -162,6 +166,10 @@ test("RedForums güvenlik ve işlev regresyonları", async t => {
         assert.equal((await request("/admin.html", { session: alice })).status, 200);
         const dashboard = await request("/api/admin/dashboard", { session: alice });
         assert.equal(dashboard.status, 200);
+        const backups = await request("/api/admin/backups", { session: alice });
+        assert.equal(backups.status, 200);
+        assert.equal(backups.data.retentionCopies, 7);
+        assert.equal(backups.data.sameVolume, true);
         assert.equal(dashboard.data.users[0].password_hash, undefined);
         assert.equal((await request(`/api/admin/users/${alice.user.id}/role`, { method: "PUT", session: alice })).status, 400);
         await sql("UPDATE users SET role = 'user' WHERE id = ?", [alice.user.id]);

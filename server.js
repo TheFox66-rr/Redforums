@@ -3,12 +3,14 @@ const sqlite3 = require("sqlite3").verbose();
 const bcrypt = require("bcryptjs");
 const { installSecurity, validateApiInput } = require("./security");
 const path = require("path");
+const { BackupService } = require("./backups");
 
 const app = express();
 const PORT = Number(process.env.PORT || 5000);
 const HOST = process.env.HOST || "127.0.0.1";
 const DB_PATH = process.env.DB_PATH || path.join(__dirname, "redforums.db");
 const db = new sqlite3.Database(DB_PATH);
+const backups = new BackupService(db, { directory: path.join(path.dirname(DB_PATH), "backups") });
 const security = installSecurity(app, db);
 app.use("/api", validateApiInput);
 
@@ -110,6 +112,11 @@ function createNotification(recipient, actor, type, topicId, message) {
 // Authoritative identity and role come from the current database record.
 const authenticateToken = security.requireSession;
 const requireAdmin = security.requireAdmin;
+
+app.get("/api/admin/backups", authenticateToken, requireAdmin, async (req, res, next) => {
+    try { res.json(await backups.status()); }
+    catch (error) { next(error); }
+});
 
 // ================= AUTH API'LERİ =================
 
@@ -880,14 +887,20 @@ app.use(security.errorHandler);
 
 const ready = security.initialize();
 if (require.main === module) {
-    ready.then(() => {
-        app.listen(PORT, HOST, () => {
+    ready.then(async () => {
+        await backups.start();
+        const server = app.listen(PORT, HOST, () => {
             console.log(`RedForums: http://${HOST}:${PORT}/index.html`);
         });
+        const shutdown = () => {
+            void backups.stop().finally(() => server.close(() => db.close()));
+        };
+        process.once("SIGTERM", shutdown);
+        process.once("SIGINT", shutdown);
     }).catch(error => {
         console.error("Sunucu başlatılamadı:", error.message);
         db.close();
         process.exitCode = 1;
     });
 }
-module.exports = { app, db, ready };
+module.exports = { app, db, ready, backups };

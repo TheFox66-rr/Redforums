@@ -65,7 +65,29 @@ Bu güncelleme geçmişte indirilmiş verileri geri alamaz. Rapor veritabanı if
 
 Veritabanını, `.env` dosyasını ve yedeklerini GitHub'a yüklemeyin. `.gitignore` geçmişte commit edilmiş dosyaları geçmişten silmez. Bunlar daha önce yayımlandıysa ilgili Git geçmişi ve kopyaları ayrıca ele alınmalıdır. Başka sistemlerde kullanılan ifşa olmuş sırları da değiştirin.
 
-## Test ve bağımlılıklar
+## Günlük uygulama yedekleri
+
+Uygulama çalışırken her gün **03:00 UTC** zamanında SQLite Online Backup API ile tutarlı bir veritabanı kopyası oluşturulur. Railway'de `DB_PATH=/data/redforums.db` kullanıldığında kopyalar **`/data/backups`** klasörüne yazılır. Yerelde varsayılan konum `redforums.db` yanındaki `backups/` klasörüdür.
+
+- İlk açılışta yedek yoksa hemen bir yedek alınır. Günün planlanan yedeği uygulama kapalı olduğu için kaçırıldıysa sonraki açılışta tamamlanır.
+- Son **7 başarılı kopya** tutulur. Yeni yedek tamamlanıp bütünlük kontrolünden geçmeden önce eski kopyalar silinmez. Elle alınan kopyalar da bu sınıra dahildir.
+- WAL içeriği dahil edilir ve yedek, başka dosyalara ihtiyaç duymayan tek bir SQLite dosyası olarak tamamlanır. Kaynak veritabanının çalışma modu değişmez.
+- Yedek kopyasındaki oturumlar çıkarılır ve hesaplar parola yenilemeye işaretlenir. Böylece yedek geri yüklendiğinde eski oturumlar yeniden kullanılmaz. Canlı hesaplardaki parola ve oturumlar bu hazırlıktan etkilenmez.
+- Yedekleme başarısız olursa hata kaydı oluşturulur ve 15 dakika sonra tekrar denenir. Başarısız ve yarım kopyalar başarılı yedek listesine alınmaz.
+- Yedekler statik dosya olarak sunulmaz; yalnızca yetkili sunucu erişimiyle indirilebilir. Yönetici hesabıyla `/api/admin/backups` adresinden zamanlama, son başarılı kopya ve hata durumu görülebilir.
+
+Elle ek bir yedek oluşturmak ve indirilen bir kopyayı kontrol etmek için:
+
+```powershell
+npm run backup
+npm run backup:check -- "YEDEK_DOSYASI.db"
+```
+
+**Kapsam:** Bu sistem Railway'in Pro planındaki disk yedekleme özelliği değildir. Kopyalar asıl veritabanıyla aynı kalıcı diskte tutulur; disk/proje silinirse onlar da kaybolur. Uygulama çalışmadığı sırada yeni yedek üretilemez. Ayrı bir depolama alanına alınan kopyalar ayrıca planlanmalıdır.
+
+**Geri yükleme:** Önce yedeği ayrı bir dosyada doğrulayın. Canlı dosyanın üzerine çalışan uygulama varken kopyalama yapmayın. Bakım penceresinde güncel veriyi de yedekleyerek kontrollü geri yükleyin; yedek tarihinden sonraki kayıt ve parola değişikliklerinin geri alınacağını hesaba katın. Geri yüklenen hesaplar eski yedekteki parolalarıyla giriş yaptıktan sonra yeni parola belirlemelidir.
+
+## Test ve bağımlılık kontrolleri
 
 ```powershell
 npm test
@@ -76,11 +98,11 @@ Testler geçici veritabanı ve yerel HTTP sunucusu kullanır; asıl kullanıcı 
 
 `sqlite3` kurulum zincirindeki eski `tar` sürümü güvenlik nedeniyle `overrides` ile güncel `8.2.3+` serisine alınmıştır. Bu sürümün çıkarma API'siyle uyum için `node-gyp` de `13.2.0+` serisine alınmıştır. Kilit dosyasını koruyun. `sqlite3` bağımlılığı güncellendiğinde bu geçici override'ları yeniden değerlendirin.
 
-Mevcut projenizde `redforums.db` ve `node_modules` Git tarafından zaten izleniyor. `.gitignore` bunları kendiliğinden takipten çıkarmaz. Dosyaları bilgisayarınızda tutup sonraki commitlerden çıkarmak için:
+Veritabanı, yedek klasörü, `.env` ve `node_modules` Git dışında tutulur. Başka bir kurulumda bu dosyalar önceden izlenmişse `.gitignore` tek başına takipten çıkarmaz. Böyle bir kurulumda dosyaları bilgisayarınızda tutup Git takibinden çıkarmak için:
 
 ```powershell
-git rm --cached -- redforums.db
-git rm -r --cached -- node_modules
+git rm --cached --ignore-unmatch -- redforums.db .env
+git rm -r --cached --ignore-unmatch -- node_modules
 ```
 
-Bu komutlar Git geçmişindeki eski kopyaları silmez. Geçmiş temizliği ekipteki diğer klonları da etkileyebileceğinden ayrıca planlanmalıdır; bu güncelleme uzak depoya push veya geçmiş yeniden yazımı yapmaz.
+Bu komutlar eski commitlerdeki kopyaları silmez. Redforums geçmişindeki veritabanı ve eski JWT sabiti ayrı bir temizlikle kaldırıldı. Temizlik öncesi bir klonun eski geçmişini tekrar birleştirip göndermeyin; temiz geçmişten yeni klon alın. GitHub önbellekleri ve başkalarının kopyaları ayrıca ele alınmalıdır.
