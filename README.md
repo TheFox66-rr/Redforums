@@ -59,6 +59,8 @@ Railway kurulumunda veritabanını Git deposuna eklemeyin. Kalıcı diski `/data
 
 JSON yazma istekleri doğru `Origin` ister. Giriş/kayıt dışında oturum gerektiren yazma istekleri ayrıca `/api/session` yanıtındaki `csrfToken` değerini `X-CSRF-Token` başlığında ister. Uygulama arayüzündeki `authFetch` bunu otomatik yapar. CORS açılmaz; arayüz ve API aynı kökende çalışır.
 
+Railway'de ziyaretçi IP'sine göre hız sınırlarını doğru uygulamak için `RATE_LIMIT_IP_SOURCE=railway` kullanılır; genel `trust proxy` açılmaz. Aynı ortamda yalnızca güvenilir servisler bulunmalı ve TCP proxy kapalı olmalıdır. Diğer ortamlarda varsayılan `request` modu geçerlidir. Kurulum, sınırlar ve tek süreçli sayaçların kapsamı için [RATE-LIMITING.md](RATE-LIMITING.md) belgesine bakın.
+
 ## Önceden gerçekleşmiş ifşa
 
 Bu güncelleme geçmişte indirilmiş verileri geri alamaz. Rapor veritabanı ifşasını doğruladığı için mevcut hesap parolalarının yenilenmesini sağlayın; admin hesaplarını, yetki değişikliklerini ve erişim günlüklerini inceleyin. Eski JWT sistemi tamamen kaldırıldığı için sızmış JWT anahtarı ve bütün eski JWT'ler bu sürümde kullanılamaz. Üretimde eski Node sürecini kapatıp güncel sunucuyu yeniden başlatın; eski süreci erişilebilir bırakmayın.

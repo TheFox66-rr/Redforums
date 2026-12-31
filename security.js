@@ -6,6 +6,7 @@ const fs = require("node:fs");
 const express = require("express");
 const helmet = require("helmet");
 const { rateLimit } = require("express-rate-limit");
+const { createClientIdentity } = require("./client-ip");
 
 const SESSION_AGE = 12 * 60 * 60 * 1000;
 const hash = value => crypto.createHash("sha256").update(value).digest("hex");
@@ -27,6 +28,7 @@ function installSecurity(app, db) {
         throw new Error("Üretimde HTTPS PUBLIC_ORIGIN zorunludur.");
     }
     if (process.env.TRUST_PROXY) app.set("trust proxy", process.env.TRUST_PROXY);
+    const clientIdentity = createClientIdentity();
     app.disable("x-powered-by");
     const secure = production || Boolean(publicOrigin && publicOrigin.startsWith("https://"));
     const cookieName = secure ? "__Host-redforums_session" : "redforums_session";
@@ -64,23 +66,28 @@ function installSecurity(app, db) {
         res.set("Cache-Control", "no-store");
         next();
     });
+    app.use("/api", clientIdentity.middleware);
     app.use("/api", rateLimit({
+        keyGenerator: clientIdentity.keyGenerator,
         windowMs: 15 * 60 * 1000, limit: 1000,
         standardHeaders: "draft-8", legacyHeaders: false,
         message: { error: "Çok fazla istek. Lütfen daha sonra deneyin." }
     }));
     const authLimiter = rateLimit({
+        keyGenerator: clientIdentity.keyGenerator,
         windowMs: 15 * 60 * 1000, limit: 10,
         standardHeaders: "draft-8", legacyHeaders: false,
         message: { error: "Çok fazla giriş/kayıt denemesi. 15 dakika sonra tekrar deneyin." }
     });
     app.use(["/api/login", "/api/register"], authLimiter);
     app.use("/api/account/password", rateLimit({
+        keyGenerator: clientIdentity.keyGenerator,
         windowMs: 15 * 60 * 1000, limit: 10,
         standardHeaders: "draft-8", legacyHeaders: false,
         message: { error: "Çok fazla parola değiştirme denemesi. 15 dakika bekleyin." }
     }));
     const writeLimiter = rateLimit({
+        keyGenerator: clientIdentity.keyGenerator,
         windowMs: 60 * 1000, limit: 60,
         skip: req => ["GET", "HEAD", "OPTIONS"].includes(req.method),
         standardHeaders: "draft-8", legacyHeaders: false,
@@ -272,6 +279,7 @@ function installSecurity(app, db) {
     const revokeSessions = userId => run("DELETE FROM sessions WHERE user_id = ?", [userId]);
     const clearSessionCookie = res => res.clearCookie(cookieName, cookieOptions);
     return { requireSession, requireAdmin, startSession, serverError, initialize, errorHandler, revokeSessions, clearSessionCookie,
+        rateLimitKey: clientIdentity.keyGenerator,
         setVerificationPolicy: policy => { requiresVerifiedEmail = policy; } };
 }
 

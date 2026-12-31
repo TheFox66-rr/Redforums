@@ -131,9 +131,9 @@ function createAccountSecurity(app, db, security, { mailer = createMailer(), clo
         res.status(202).json({ mfaRequired: true, message: "Doğrulama uygulamasındaki kodu veya bir kurtarma kodunu gir." });
     };
 
-    const publicLimiter = rateLimit({ windowMs: 15*60*1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false,
+    const publicLimiter = rateLimit({ keyGenerator: security.rateLimitKey, windowMs: 15*60*1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false,
         message: { error: "Çok fazla deneme. 15 dakika sonra tekrar deneyin." } });
-    const managementLimiter = rateLimit({ windowMs: 15*60*1000, limit: 20, standardHeaders: "draft-8", legacyHeaders: false,
+    const managementLimiter = rateLimit({ keyGenerator: security.rateLimitKey, windowMs: 15*60*1000, limit: 20, standardHeaders: "draft-8", legacyHeaders: false,
         message: { error: "Çok fazla hesap güvenliği isteği. Daha sonra deneyin." } });
     app.use(["/api/password/forgot", "/api/password/reset", "/api/email/verify", "/api/login/mfa"], publicLimiter);
     app.use(["/api/account/email", "/api/account/mfa"], managementLimiter);
