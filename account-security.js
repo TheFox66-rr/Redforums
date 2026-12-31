@@ -10,10 +10,13 @@ const { createMailer } = require("./mailer");
 const digest = value => crypto.createHash("sha256").update(value).digest("hex");
 const randomToken = () => crypto.randomBytes(32).toString("hex");
 const validToken = value => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
-const email = value => typeof value === "string" && value.length <= 254 && /^[^\s<>"@]+@[^\s<>"@]+\.[^\s<>"@]+$/.test(value);
+const { isEmailAddress: email } = require("./email-address");
 const password = value => typeof value === "string" && value.length > 0 && Buffer.byteLength(value, "utf8") <= 72 && !value.includes("\0");
 const codeInput = value => typeof value === "string" && value.length <= 80;
 const fail = (res, status, message, code) => res.status(status).json({ error: message, ...(code ? { code } : {}) });
+// Credential-state fingerprint, not a password verifier. Passwords use bcrypt
+// (cost 12); mfa_secret contains AES-GCM ciphertext and mfa_enabled is a flag.
+// Keep all credential fields here so outstanding challenges expire on changes.
 const fingerprint = user => digest([user.password_hash, user.email, user.mfa_secret || "", user.mfa_enabled, user.auth_version].join("|"));
 
 function createAccountSecurity(app, db, security, { mailer = createMailer(), clock = Date.now, encryptionKey = process.env.MFA_ENCRYPTION_KEY } = {}) {
