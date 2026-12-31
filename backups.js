@@ -89,7 +89,7 @@ function copyDatabase(database, filename) {
 
 class BackupService {
     constructor(database, { directory, clock = Date.now, logger = console,
-        setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
+        setTimer = setTimeout, clearTimer = clearTimeout, offsite = null } = {}) {
         if (!directory) throw new Error("Yedek klasörü gerekli.");
         this.database = database;
         this.directory = path.resolve(directory);
@@ -101,6 +101,8 @@ class BackupService {
         this.running = null;
         this.timer = null;
         this.lastError = null;
+        this.offsite = offsite;
+        this.ticking = null;
     }
 
     async ensureDirectory() {
@@ -210,18 +212,27 @@ class BackupService {
         return null;
     }
 
-    async tick() {
+    tick() {
+        if (this.ticking) return this.ticking;
+        this.ticking = this.tickOnce().finally(() => { this.ticking = null; });
+        return this.ticking;
+    }
+
+    async tickOnce() {
         let delay;
         try {
             await this.ensureDaily();
+            await this.syncOffsiteLatest();
+            this.lastError = null;
             delay = scheduledBefore(this.clock()) + DAY - this.clock();
         } catch (error) {
-            this.lastError = error.code || error.name;
-            this.logger.error("Otomatik SQLite yedeği alınamadı:", this.lastError);
+            const code = error.code || error.name;
+            this.lastError = /^[A-Za-z0-9_]{1,60}$/.test(code || "") ? code : "BACKUP_FAILED";
+            this.logger.error("Otomatik yedekleme adımı tamamlanamadı:", this.lastError);
             delay = 15 * 60 * 1000;
         }
         if (this.enabled) {
-            this.timer = this.setTimer(() => { void this.tick(); }, Math.max(1000, delay));
+            this.timer = this.setTimer(() => { if (this.enabled) void this.tick(); }, Math.max(1000, delay));
             this.timer?.unref?.();
         }
     }
@@ -235,7 +246,17 @@ class BackupService {
     async stop() {
         this.enabled = false;
         if (this.timer) this.clearTimer(this.timer);
+        await this.ticking?.catch(() => {});
         await this.running?.catch(() => {});
+        await this.offsite?.stop();
+    }
+
+    async syncOffsiteLatest() {
+        if (!this.offsite) return;
+        const copies = await this.list();
+        if (!copies.length) throw new Error("Gönderilebilecek yerel yedek yok.");
+        await this.offsite.sync(path.join(this.directory, copies[0].filename));
+        this.logger.info(`Disk dışı şifreli yedek geri indirilerek doğrulandı: ${copies[0].filename}`);
     }
 
     async status() {
@@ -243,8 +264,9 @@ class BackupService {
         return { enabled: this.enabled, interval: "daily", hourUTC: BACKUP_HOUR_UTC,
             retentionCopies: RETENTION, sameVolume: true, lastError: this.lastError,
             lastSuccessfulAt: copies[0]?.createdAt || null,
-            nextScheduledAt: new Date(scheduledBefore(this.clock()) + DAY).toISOString(), backups: copies };
+            nextScheduledAt: new Date(scheduledBefore(this.clock()) + DAY).toISOString(), backups: copies,
+            offsite: this.offsite?.status() || { enabled: false } };
     }
 }
 
-module.exports = { BackupService, verifyDatabase, scheduledBefore };
+module.exports = { BackupService, verifyDatabase, scheduledBefore, timestamp };

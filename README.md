@@ -87,6 +87,8 @@ npm run backup:check -- "YEDEK_DOSYASI.db"
 
 **Kapsam:** Bu sistem Railway'in Pro planındaki disk yedekleme özelliği değildir. Kopyalar asıl veritabanıyla aynı kalıcı diskte tutulur; disk/proje silinirse onlar da kaybolur. Uygulama çalışmadığı sırada yeni yedek üretilemez. Ayrı bir depolama alanına alınan kopyalar ayrıca planlanmalıdır.
 
+Disk dışı yedekleme için isteğe bağlı, uygulama tarafında şifrelenen Cloudflare R2 desteği vardır. Varsayılan olarak kapalıdır; özel bucket, sınırlı S3 anahtarları ve Railway dışında da saklanan ayrı bir şifreleme anahtarı gerekir. Kurulum, gerçek aktarım kontrolü ve canlı veritabanına dokunmadan geri yükleme denemesi için [OFFSITE-BACKUPS.md](OFFSITE-BACKUPS.md) belgesine bakın. Özellik açıldığında yerelde 7 kopya korunur, R2'de ayrıca 7 şifreli kopya tutulur.
+
 **Geri yükleme:** Önce yedeği ayrı bir dosyada doğrulayın. Canlı dosyanın üzerine çalışan uygulama varken kopyalama yapmayın. Bakım penceresinde güncel veriyi de yedekleyerek kontrollü geri yükleyin; yedek tarihinden sonraki kayıt ve parola değişikliklerinin geri alınacağını hesaba katın. Geri yüklenen hesaplar eski yedekteki parolalarıyla giriş yaptıktan sonra yeni parola belirlemelidir.
 
 ## Test ve bağımlılık kontrolleri

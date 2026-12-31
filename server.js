@@ -5,13 +5,14 @@ const { installSecurity, validateApiInput } = require("./security");
 const path = require("path");
 const { BackupService } = require("./backups");
 const { createAccountSecurity } = require("./account-security");
+const { createOffsiteBackups } = require("./offsite-backups");
 
 const app = express();
 const PORT = Number(process.env.PORT || 5000);
 const HOST = process.env.HOST || "127.0.0.1";
 const DB_PATH = process.env.DB_PATH || path.join(__dirname, "redforums.db");
 const db = new sqlite3.Database(DB_PATH);
-const backups = new BackupService(db, { directory: path.join(path.dirname(DB_PATH), "backups") });
+const backups = new BackupService(db, { directory: path.join(path.dirname(DB_PATH), "backups"), offsite: createOffsiteBackups() });
 const security = installSecurity(app, db);
 app.use("/api", validateApiInput);
 
@@ -892,9 +893,9 @@ app.use(security.errorHandler);
 const ready = security.initialize().then(() => accounts.initialize());
 if (require.main === module) {
     ready.then(async () => {
-        await backups.start();
         const server = app.listen(PORT, HOST, () => {
             console.log(`RedForums: http://${HOST}:${PORT}/index.html`);
+            void backups.start();
         });
         const shutdown = () => {
             void backups.stop().finally(() => server.close(() => db.close()));

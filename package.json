@@ -8,13 +8,16 @@
     "test": "node --test --test-concurrency=1 test/*.test.js",
     "admin": "node --env-file-if-exists=.env scripts/set-admin.js",
     "backup": "node --env-file-if-exists=.env scripts/backup.js",
-    "backup:check": "node scripts/backup-check.js"
+    "backup:check": "node scripts/backup-check.js",
+    "backup:decrypt": "node --env-file-if-exists=.env scripts/backup-decrypt.js",
+    "backup:remote": "node --env-file-if-exists=.env scripts/backup-remote.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1200.0",
     "bcryptjs": "^3.0.3",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.6",
