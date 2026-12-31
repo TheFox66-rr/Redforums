@@ -7,6 +7,7 @@ const express = require("express");
 const helmet = require("helmet");
 const { rateLimit } = require("express-rate-limit");
 const { createClientIdentity } = require("./client-ip");
+const { isEmailAddress } = require("./email-address");
 
 const SESSION_AGE = 12 * 60 * 60 * 1000;
 const hash = value => crypto.createHash("sha256").update(value).digest("hex");
@@ -51,7 +52,7 @@ function installSecurity(app, db, { onSecurityEvent = async () => {} } = {}) {
     });
     function serverError(res, error) {
         // Never log request bodies, cookies, passwords or session identifiers.
-        console.error("Sunucu işlemi başarısız:", error.code || error.name || "Error");
+        console.error("Sunucu işlemi başarısız: SERVER_REQUEST_FAILED");
         if (!res.headersSent) res.status(500).json({ error: "İşlem tamamlanamadı." });
     }
 
@@ -311,7 +312,7 @@ function validateApiInput(req, res, next) {
         Buffer.byteLength(body[name], "utf8") <= 72 && !body[name].includes("\u0000");
     if (req.path === "/register") {
         if (!string("username", 32, 3) || !/^[a-zA-Z0-9_]{3,32}$/.test(body.username)) return fail("Kullanıcı adı 3–32 harf, rakam veya alt çizgi olmalı.");
-        if (!string("email", 254) || !/^[^\s<>"@]+@[^\s<>"@]+\.[^\s<>"@]+$/.test(body.email)) return fail("Geçerli bir e-posta girin.");
+        if (!string("email", 254) || !isEmailAddress(body.email)) return fail("Geçerli bir e-posta girin.");
         if (!password("password") || body.password.length < 12 || !body.password.trim()) return fail("Şifre en az 12 karakter, en fazla 72 UTF-8 bayt olmalı.");
         if (Object.keys(body).some(key => !["username", "email", "password"].includes(key))) return fail("Geçersiz kayıt alanı.");
     } else if (req.path === "/login") {
