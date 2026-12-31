@@ -13,7 +13,12 @@ const hash = value => crypto.createHash("sha256").update(value).digest("hex");
 const randomToken = () => crypto.randomBytes(32).toString("hex");
 const safeToken = value => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
 
-function installSecurity(app, db) {
+function installSecurity(app, db, { onSecurityEvent = async () => {} } = {}) {
+    function reportEvent(type, details) {
+        return Promise.resolve().then(() => onSecurityEvent(type, details)).catch(() => {
+            console.error("Güvenlik olayı kaydedilemedi: ALERT_REPORT_FAILED");
+        });
+    }
     let requiresVerifiedEmail = () => false;
     const production = process.env.NODE_ENV === "production";
     let publicOrigin = null;
@@ -77,7 +82,11 @@ function installSecurity(app, db) {
         keyGenerator: clientIdentity.keyGenerator,
         windowMs: 15 * 60 * 1000, limit: 10,
         standardHeaders: "draft-8", legacyHeaders: false,
-        message: { error: "Çok fazla giriş/kayıt denemesi. 15 dakika sonra tekrar deneyin." }
+        message: { error: "Çok fazla giriş/kayıt denemesi. 15 dakika sonra tekrar deneyin." },
+        handler(req, res, next, options) {
+            if (req.rateLimit?.used === req.rateLimit?.limit + 1) void reportEvent("auth_limit_reached", { source: "login_register" });
+            res.status(options.statusCode).json(options.message);
+        }
     });
     app.use(["/api/login", "/api/register"], authLimiter);
     app.use("/api/account/password", rateLimit({
@@ -278,7 +287,7 @@ function installSecurity(app, db) {
     }
     const revokeSessions = userId => run("DELETE FROM sessions WHERE user_id = ?", [userId]);
     const clearSessionCookie = res => res.clearCookie(cookieName, cookieOptions);
-    return { requireSession, requireAdmin, startSession, serverError, initialize, errorHandler, revokeSessions, clearSessionCookie,
+    return { requireSession, requireAdmin, startSession, serverError, initialize, errorHandler, revokeSessions, clearSessionCookie, reportEvent,
         rateLimitKey: clientIdentity.keyGenerator,
         setVerificationPolicy: policy => { requiresVerifiedEmail = policy; } };
 }

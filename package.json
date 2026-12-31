@@ -10,7 +10,8 @@
     "backup": "node --env-file-if-exists=.env scripts/backup.js",
     "backup:check": "node scripts/backup-check.js",
     "backup:decrypt": "node --env-file-if-exists=.env scripts/backup-decrypt.js",
-    "backup:remote": "node --env-file-if-exists=.env scripts/backup-remote.js"
+    "backup:remote": "node --env-file-if-exists=.env scripts/backup-remote.js",
+    "security-alerts:test": "node --env-file-if-exists=.env scripts/security-alerts-test.js"
   },
   "keywords": [],
   "author": "",

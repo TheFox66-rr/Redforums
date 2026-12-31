@@ -132,9 +132,17 @@ function createAccountSecurity(app, db, security, { mailer = createMailer(), clo
     };
 
     const publicLimiter = rateLimit({ keyGenerator: security.rateLimitKey, windowMs: 15*60*1000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false,
-        message: { error: "Çok fazla deneme. 15 dakika sonra tekrar deneyin." } });
+        message: { error: "Çok fazla deneme. 15 dakika sonra tekrar deneyin." },
+        handler(req,res,next,options) {
+            if(req.rateLimit?.used===req.rateLimit?.limit+1) void security.reportEvent("auth_limit_reached",{source:"account_auth"});
+            res.status(options.statusCode).json(options.message);
+        } });
     const managementLimiter = rateLimit({ keyGenerator: security.rateLimitKey, windowMs: 15*60*1000, limit: 20, standardHeaders: "draft-8", legacyHeaders: false,
-        message: { error: "Çok fazla hesap güvenliği isteği. Daha sonra deneyin." } });
+        message: { error: "Çok fazla hesap güvenliği isteği. Daha sonra deneyin." },
+        handler(req,res,next,options) {
+            if(req.rateLimit?.used===req.rateLimit?.limit+1) void security.reportEvent("auth_limit_reached",{source:"account_management"});
+            res.status(options.statusCode).json(options.message);
+        } });
     app.use(["/api/password/forgot", "/api/password/reset", "/api/email/verify", "/api/login/mfa"], publicLimiter);
     app.use(["/api/account/email", "/api/account/mfa"], managementLimiter);
     app.get("/api/auth/config", (req, res) => res.json({ emailReady: service.mailer.enabled, totpReady: Boolean(key) }));

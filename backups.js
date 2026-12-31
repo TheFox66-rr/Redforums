@@ -39,9 +39,9 @@ async function verifyDatabase(filename, { selfContained = false } = {}) {
                 (error, result) => error ? reject(error) : resolve(result)));
             if (Object.values(mode)[0] !== "delete") throw new Error("Yedek tek dosyaya dönüştürülemedi.");
             const tables = await new Promise((resolve, reject) => database.all(
-                "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('users','sessions','account_tokens','login_challenges','mfa_enrollments')", [],
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('users','sessions','account_tokens','login_challenges','mfa_enrollments','security_alert_outbox','security_alert_budget')", [],
                 (error, result) => error ? reject(error) : resolve(result)));
-            for (const name of ["sessions", "account_tokens", "login_challenges", "mfa_enrollments"]) {
+            for (const name of ["sessions", "account_tokens", "login_challenges", "mfa_enrollments", "security_alert_outbox", "security_alert_budget"]) {
                 if (tables.some(table => table.name === name)) await new Promise((resolve, reject) => database.run(`DELETE FROM ${name}`, [],
                     error => error ? reject(error) : resolve()));
             }
@@ -89,7 +89,7 @@ function copyDatabase(database, filename) {
 
 class BackupService {
     constructor(database, { directory, clock = Date.now, logger = console,
-        setTimer = setTimeout, clearTimer = clearTimeout, offsite = null } = {}) {
+        setTimer = setTimeout, clearTimer = clearTimeout, offsite = null, onFailure = async () => {} } = {}) {
         if (!directory) throw new Error("Yedek klasörü gerekli.");
         this.database = database;
         this.directory = path.resolve(directory);
@@ -103,6 +103,7 @@ class BackupService {
         this.lastError = null;
         this.offsite = offsite;
         this.ticking = null;
+        this.onFailure = onFailure;
     }
 
     async ensureDirectory() {
@@ -229,6 +230,7 @@ class BackupService {
             const code = error.code || error.name;
             this.lastError = /^[A-Za-z0-9_]{1,60}$/.test(code || "") ? code : "BACKUP_FAILED";
             this.logger.error("Otomatik yedekleme adımı tamamlanamadı:", this.lastError);
+            try { await this.onFailure(); } catch { this.logger.error("Yedek hata bildirimi kaydedilemedi: ALERT_REPORT_FAILED"); }
             delay = 15 * 60 * 1000;
         }
         if (this.enabled) {

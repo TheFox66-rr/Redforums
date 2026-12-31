@@ -79,6 +79,8 @@ document.addEventListener("click", event => {
     if (simple.has(name) && typeof window[name] === "function") window[name]();
     else if (numeric.has(name) && /^[1-9][0-9]*$/.test(arg0 || "") && Number.isSafeInteger(Number(arg0))) window[name](Number(arg0));
     else if (name === "switchAdminTab" && ["users", "topics", "entries"].includes(arg0)) window.switchAdminTab(arg0);
+    else if (name === "loadSecurityAlerts" && typeof window.loadSecurityAlerts === "function") window.loadSecurityAlerts();
+    else if (name === "testSecurityAlerts" && typeof window.testSecurityAlerts === "function") window.testSecurityAlerts();
     else if (name === "switchTab" && ["entries", "topics", "likes"].includes(arg0)) window.switchTab(arg0);
     else if (name === "openRedforumsInfo" && ["rules", "about", "help", "terms", "privacy"].includes(arg0)) window.openRedforumsInfo(arg0);
     else if (name === "applyMarkdownFormat") window.applyMarkdownFormat(arg0, arg1);

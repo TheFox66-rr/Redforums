@@ -16,6 +16,36 @@ const currentUser = getCurrentUser();
         let dashboardData = null;
         let activeTab = "users";
 
+        async function loadSecurityAlerts() {
+            const status = document.getElementById("securityAlertsStatus");
+            const button = document.getElementById("securityAlertsTest");
+            try {
+                const res = await authFetch(`${API_URL}/admin/security-alerts`);
+                const data = await res.json();
+                if (!res.ok) throw new Error("status");
+                button.disabled = !data.enabled || !data.recipientReady;
+                if (!data.enabled) { status.textContent = "Güvenlik e-postaları henüz etkinleştirilmedi."; return; }
+                if (!data.recipientReady) { status.textContent = "Alıcı hazır değil: seçilen hesabın yönetici ve e-posta adresinin doğrulanmış olması gerekiyor."; return; }
+                const sent = data.lastSentAt ? new Date(data.lastSentAt).toLocaleString("tr-TR") : "henüz gönderilmedi";
+                status.textContent = `Bildirimler etkin. Bekleyen: ${data.pending}. Son gönderim: ${sent}.` +
+                    (data.lastError ? " Son deneme tamamlanamadı; yeniden denenecek. Railway günlüklerini kontrol et." : "");
+            } catch { button.disabled = true; status.textContent = "Bildirim durumu alınamadı. Daha sonra yeniden dene."; }
+        }
+
+        async function testSecurityAlerts() {
+            const button = document.getElementById("securityAlertsTest");
+            button.disabled = true;
+            try {
+                const res = await authFetch(`${API_URL}/admin/security-alerts/test`, { method: "POST", body: JSON.stringify({}) });
+                const data = await res.json();
+                document.getElementById("securityAlertsStatus").textContent = res.ok ?
+                    "Test bildirimi sıraya alındı. Bir dakika içinde gönderilmeye çalışılacak; posta kutunu kontrol et. Tekrarlanan testler 30 dakikalık pencerede birleştirilir." :
+                    (data.error || "Test bildirimi sıraya alınamadı.");
+            } catch { document.getElementById("securityAlertsStatus").textContent = "Sunucuya ulaşılamadı. Durumu yenileyerek kontrol et."; }
+            finally { button.disabled = false; }
+        }
+        if (currentUser && currentUser.role === "admin") void loadSecurityAlerts();
+
         async function loadAdminDashboard() {
             try {
                 const res = await authFetch(`${API_URL}/admin/dashboard`);

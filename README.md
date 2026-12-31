@@ -93,6 +93,8 @@ Disk dışı yedekleme için isteğe bağlı, uygulama tarafında şifrelenen Cl
 
 ## Test ve bağımlılık kontrolleri
 
+Yedekleme hatası, giriş deneme sınırları ve yönetici rol/ban değişiklikleri için doğrulanmış yönetici e-postasına bildirim desteği vardır. Özellik varsayılan kapalıdır; kurulum ve test adımları [SECURITY-ALERTS.md](SECURITY-ALERTS.md) belgesindedir.
+
 E-posta doğrulaması, parola sıfırlama, SMTP/Resend ve doğrulama uygulamasıyla iki aşamalı giriş kurulumu için [ACCOUNT-SETUP.md](ACCOUNT-SETUP.md) belgesine bakın. Eksik mail veya MFA anahtarı ayarları arayüzde açıkça belirtilir. Gönderici hesabı ve alan adı doğrulaması ayrıca tamamlanmalıdır.
 
 ```powershell

@@ -148,6 +148,13 @@
             </div>
         </div>
 
+        <section class="table-card" style="padding:20px;margin-bottom:24px;" aria-labelledby="securityAlertsTitle">
+            <h2 id="securityAlertsTitle">güvenlik bildirimleri</h2>
+            <p id="securityAlertsStatus" role="status" aria-live="polite">durum kontrol ediliyor...</p>
+            <button type="button" class="btn-sm" id="securityAlertsTest" data-rf-action="testSecurityAlerts" disabled>test e-postası gönder</button>
+            <button type="button" class="btn-sm" data-rf-action="loadSecurityAlerts">durumu yenile</button>
+        </section>
+
         <div class="admin-tabs">
             <button type="button" class="admin-tab-btn active" id="tabBtn-users" data-rf-action="switchAdminTab" data-rf-arg0="users">üyeler & yetkiler</button>
             <button type="button" class="admin-tab-btn" id="tabBtn-topics" data-rf-action="switchAdminTab" data-rf-arg0="topics">başlık moderasyonu</button>

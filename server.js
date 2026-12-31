@@ -6,14 +6,17 @@ const path = require("path");
 const { BackupService } = require("./backups");
 const { createAccountSecurity } = require("./account-security");
 const { createOffsiteBackups } = require("./offsite-backups");
+const { createSecurityAlerts } = require("./security-alerts");
 
 const app = express();
 const PORT = Number(process.env.PORT || 5000);
 const HOST = process.env.HOST || "127.0.0.1";
 const DB_PATH = process.env.DB_PATH || path.join(__dirname, "redforums.db");
 const db = new sqlite3.Database(DB_PATH);
-const backups = new BackupService(db, { directory: path.join(path.dirname(DB_PATH), "backups"), offsite: createOffsiteBackups() });
-const security = installSecurity(app, db);
+const alerts = createSecurityAlerts(db);
+const backups = new BackupService(db, { directory: path.join(path.dirname(DB_PATH), "backups"), offsite: createOffsiteBackups(),
+    onFailure: () => alerts.record("backup_failed") });
+const security = installSecurity(app, db, { onSecurityEvent: (type, details) => alerts.record(type, details) });
 app.use("/api", validateApiInput);
 
 // Tabloları Oluştur ve RBAC Sütunlarını Ekle
@@ -119,6 +122,17 @@ const accounts = createAccountSecurity(app, db, security);
 app.get("/api/admin/backups", authenticateToken, requireAdmin, async (req, res, next) => {
     try { res.json(await backups.status()); }
     catch (error) { next(error); }
+});
+app.get("/api/admin/security-alerts", authenticateToken, requireAdmin, async (req,res,next) => {
+    try { res.json(await alerts.status()); } catch(error) { next(error); }
+});
+app.post("/api/admin/security-alerts/test", authenticateToken, requireAdmin, async (req,res,next) => {
+    try {
+        if(!alerts.enabled) return res.status(503).json({error:"Güvenlik bildirimleri etkin değil."});
+        if(!(await alerts.status()).recipientReady) return res.status(503).json({error:"Doğrulanmış yönetici alıcısı hazır değil."});
+        if(!await alerts.record("configuration_test",{actorId:req.user.id})) return res.status(503).json({error:"Test bildirimi sıraya alınamadı."});
+        res.status(202).json({message:"Test bildirimi sıraya alındı. Aynı türde testler 30 dakika içinde birleştirilir."});
+    } catch(error) { next(error); }
 });
 
 // ================= AUTH API'LERİ =================
@@ -278,6 +292,7 @@ app.put("/api/admin/users/:id/ban", authenticateToken, requireAdmin, (req, res) 
             if (updErr) return res.status(500).json({ error: "İşlem başarısız." });
             try {
             if (nextState === 1) await security.revokeSessions(targetId);
+            await alerts.record("admin_ban_changed", { actorId:req.user.id,targetId:target.id,banned:nextState===1 });
             res.json({
                 message: nextState === 1 ? `@${target.username} banlandı.` : `@${target.username} banı kaldırıldı.`,
                 is_banned: nextState
@@ -298,8 +313,9 @@ app.put("/api/admin/users/:id/role", authenticateToken, requireAdmin, (req, res)
         }
 
         const nextRole = target.role === "admin" ? "user" : "admin";
-        db.run(`UPDATE users SET role = ? WHERE id = ?`, [nextRole, targetId], (updErr) => {
+        db.run(`UPDATE users SET role = ? WHERE id = ?`, [nextRole, targetId], async (updErr) => {
             if (updErr) return res.status(500).json({ error: "Rol güncellenemedi." });
+            await alerts.record("admin_role_changed", { actorId:req.user.id,targetId:target.id,role:nextRole });
             res.json({ message: `@${target.username} yeni rolü: ${nextRole}`, role: nextRole });
         });
     });
@@ -890,15 +906,16 @@ app.get("/api/users/:username", (req, res) => {
 app.use((req, res) => res.status(404).json({ error: "Kaynak bulunamadı." }));
 app.use(security.errorHandler);
 
-const ready = security.initialize().then(() => accounts.initialize());
+const ready = security.initialize().then(() => accounts.initialize()).then(() => alerts.initialize());
 if (require.main === module) {
     ready.then(async () => {
         const server = app.listen(PORT, HOST, () => {
             console.log(`RedForums: http://${HOST}:${PORT}/index.html`);
             void backups.start();
+            void alerts.start();
         });
         const shutdown = () => {
-            void backups.stop().finally(() => server.close(() => db.close()));
+            server.close(() => { void backups.stop().finally(() => alerts.stop()).finally(() => db.close()); });
         };
         process.once("SIGTERM", shutdown);
         process.once("SIGINT", shutdown);
@@ -908,4 +925,4 @@ if (require.main === module) {
         process.exitCode = 1;
     });
 }
-module.exports = { app, db, ready, backups, accounts };
+module.exports = { app, db, ready, backups, accounts, alerts };
