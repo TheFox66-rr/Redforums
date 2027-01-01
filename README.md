@@ -2,6 +2,12 @@
 
 Bu sürüm, [RedForums güvenlik raporundaki](https://github.com/noyanastr/WEB-Guvenligi-Penetrasyon-Test-Raporu) RF-01, RF-02 ve RF-03 bulgularını giderir. Ayrıntılı eşleştirme ve testler `SECURITY-FIXES.md` içindedir.
 
+## Proje ve güvenlik raporu
+
+[RedForums Proje ve Güvenlik Durum Raporu (PDF, v1.0)](RedForums-Proje-ve-Guvenlik-Raporu-v1.0.pdf)
+
+01.01.2027 tarihli rapor; uygulamanın teknik yapısını, güvenlik düzeltmelerini, test ve dağıtım sonuçlarını, bakım kapsamını ve katkı kaydını açıklar.
+
 ## Kurulum ve çalıştırma
 
 Node.js 22.22.2+, 24.15.0+ veya 26+ kullanın. Test bağımlılıkları da bu sürümleri gerektirir.
